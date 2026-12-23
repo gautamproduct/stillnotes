@@ -9,22 +9,24 @@
 <p id="status" role="status"></p>
 <section id="now">
   <h1 id="title"></h1>
-  <button id="capture" class="primary"><span>Capture frame</span><kbd>Alt+Shift+S</kbd></button>
-  <label class="switch"><span><b>Auto-capture</b><small>Saves each new slide as you watch</small></span><input type="checkbox" id="auto" role="switch"></label>
   <div id="tools">
   <div class="row"><input id="notebook" list="notebooks" placeholder="Notebook" aria-label="Notebook"><datalist id="notebooks"></datalist><button id="save-cloud" data-cloud>Save to cloud</button></div>
   <div class="row">
     <select id="filter" aria-label="Filter by label"></select>
-    <details id="export"><summary>Export all</summary><div class="menu">
+  </div>
+  </div>
+  <div id="empty"><div class="ghost"></div><b>Your first frame goes here</b><p>Press Capture or <kbd>Alt+Shift+S</kbd> when something is worth keeping. Turn on Auto to save slides as you watch.</p></div>
+  <div id="frames"></div>
+  <div id="dock">
+    <button id="capture" class="primary" title="Alt+Shift+S">Capture</button>
+    <label class="switch" title="Saves each new slide as you watch"><input type="checkbox" id="auto" role="switch">Auto</label>
+    <details id="export"><summary>Export</summary><div class="menu">
       <button data-kind="pdf"><b>PDF</b><small>One frame per page</small></button>
       <button data-kind="notion"><b>Notion</b><small>ZIP to import</small></button>
       <button data-kind="obsidian"><b>Obsidian</b><small>ZIP with tags</small></button>
       <button data-kind="markdown"><b>Markdown</b><small>Plain .md and images</small></button>
     </div></details>
   </div>
-  </div>
-  <div id="empty"><div class="ghost"></div><b>Your first frame goes here</b><p>Play a video and press Capture when something is worth keeping.</p></div>
-  <div id="frames"></div>
 </section>
 <section id="lib" hidden><button id="pull" data-cloud>Get my cloud notes</button><div id="videos"></div></section>
 <section id="more" hidden>

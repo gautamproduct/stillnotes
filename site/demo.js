@@ -1,37 +1,41 @@
 (() => {
-  const slides = [
-    ['Three things control the cup', '<circle cx="150" cy="220" r="58" fill="#d3f05c"/><circle cx="320" cy="220" r="58" fill="#7fc3a2"/><circle cx="490" cy="220" r="58" fill="#e8b27d"/><g fill="#10261d" font-size="20" text-anchor="middle"><text x="150" y="227">Grind</text><text x="320" y="227">Time</text><text x="490" y="227">Heat</text></g>', 'Change one at a time.'],
-    ['Extraction over time', '<path d="M90 300V130M90 300H560" stroke="#7d978a" stroke-width="2"/><path d="M90 298C170 180 250 150 550 140" stroke="#d3f05c" stroke-width="6" fill="none"/><g fill="#cfdcd3" font-size="17"><text x="110" y="326">sour</text><text x="300" y="326">balanced</text><text x="490" y="326">bitter</text></g>', 'Most of the flavour comes early.'],
-    ['Grind size and surface', '<rect x="90" y="150" width="130" height="130" rx="10" fill="#e8b27d"/><g fill="#e8b27d"><rect x="340" y="150" width="58" height="58" rx="6"/><rect x="412" y="150" width="58" height="58" rx="6"/><rect x="340" y="222" width="58" height="58" rx="6"/><rect x="412" y="222" width="58" height="58" rx="6"/></g><path d="M245 215h65m-14-12 14 12-14 12" stroke="#fff" stroke-width="4" fill="none"/>', 'Same coffee, more surface.'],
+  // The lecturer is on screen at 5:41, but the saved page is the clean board.
+  const scenes = [
+    { from: 128, save: 'hall', note: 'Deck hangs from the cable, so it’s free to swing.', label: 'Key idea' },
+    { from: 341, save: 'board', note: 'Small pushes at the right rhythm add up. Like pushing a swing.', label: 'On the test' },
+    { from: 557, save: 'damping', note: 'Dampers turn the motion into heat. Look up tuned mass.', label: 'Watch again' },
   ];
-  const art = ([title, body]) => `<rect width="640" height="360" fill="#143227"/><text x="48" y="78" fill="#fff" font-size="32" font-family="Georgia,serif">${title}</text><g font-family="system-ui">${body}</g>`;
-  const LEN = 24;
-  let t = 0, playing = !matchMedia('(prefers-reduced-motion:reduce)').matches, shown = -1;
-  const saved = new Set(), at = () => Math.floor(t / (LEN / slides.length));
-  const clock = () => `${Math.floor(t * 12 / 60)}:${String(Math.floor(t * 12) % 60).padStart(2, '0')}`;
+  const EACH = 6, TOTAL = 702, saved = new Set([0]);
+  const imgs = [...document.querySelectorAll('.video > img')];
+  let t = 0, playing = !matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const now = () => Math.floor(t / EACH) % 3, seconds = () => scenes[now()].from + Math.floor(t % EACH);
   function draw() {
-    if (at() !== shown) $('slide').innerHTML = art(slides[(shown = at())]);
-    $('demo-time').textContent = clock();
-    document.querySelector('.track i').style.width = (t / LEN) * 100 + '%';
+    imgs.forEach((im, i) => im.classList.toggle('on', i === now()));
+    $('demo-time').textContent = `${stamp(seconds())} / ${stamp(TOTAL)}`;
+    document.querySelector('.track i').style.width = (seconds() / TOTAL) * 100 + '%';
     $('demo-play').textContent = playing ? '❚❚' : '▶';
     $('demo-play').ariaLabel = playing ? 'Pause the demo' : 'Play the demo';
   }
-  setInterval(() => { if (playing) { t = (t + 0.1) % LEN; draw(); } }, 100);
+  setInterval(() => { if (playing) { t = (t + 0.25) % (EACH * 3); draw(); } }, 250);
   $('demo-play').onclick = () => { playing = !playing; draw(); };
   $('demo-capture').onclick = () => {
     const flash = document.querySelector('.flash');
     flash.classList.remove('go'); void flash.offsetWidth; flash.classList.add('go');
-    const i = at();
+    // Nothing new on this scene: move on, so a press always gives a result.
+    if (saved.has(now()) && saved.size < 3) { t = [0, 1, 2].find((i) => !saved.has(i)) * EACH; draw(); }
+    const i = now(), s = scenes[i];
     if (saved.has(i)) return;
-    if (!saved.size) $('demo-list').replaceChildren();
     saved.add(i);
-    const card = el('div', { className: 'mini' });
-    card.innerHTML = `<svg viewBox="0 0 640 360" aria-hidden="true">${art(slides[i])}</svg>`;
-    card.append(el('p', {}, el('b', { textContent: '▶ ' + clock() }), ' ' + slides[i][2]));
-    $('demo-list').prepend(card);
-    $('demo-count').textContent = `${saved.size} frame${saved.size === 1 ? '' : 's'}`;
+    const p = el('p', { className: 'typing' });
+    $('demo-list').prepend(el('div', { className: 'mini new' }, el('div', { className: 'shot' }, el('img', { src: `img/${s.save}.jpg`, alt: '' }), el('i', { textContent: stamp(seconds()) })), p, el('em', { textContent: s.label })));
+    $('demo-list').scrollTop = 0;
+    $('demo-count').textContent = `${saved.size} frames`;
+    let n = 0;
+    const type = setInterval(() => { p.textContent = s.note.slice(0, ++n); if (n >= s.note.length) { clearInterval(type); p.className = ''; } }, 24);
   };
   draw();
+  const cmp = $('compare'), range = cmp.querySelector('input');
+  range.oninput = () => cmp.style.setProperty('--x', range.value + '%');
   const pills = [...document.querySelectorAll('#sorter button')];
   for (const b of pills) b.onclick = () => {
     for (const p of pills) p.setAttribute('aria-pressed', p === b);

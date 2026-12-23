@@ -5,6 +5,7 @@ A Chrome extension for taking notes from YouTube, with its website and an option
 - `extension/`: the extension. Load it at `chrome://extensions` with Developer mode, Load unpacked.
 - `site/`: website source. `node build.js` writes the finished site and the extension ZIP to `public/`.
 - `server/`: accounts, export limits, cloud library, share links and Razorpay billing. Node 22.13 or later, no packages.
+- `tools/`: `node tools/scenes.js` redraws the lecture pictures in `site/img`.
 - `test/`: `node test/run.js` runs the tests. `node test/harness.js` runs the extension against a simulated lecture at `http://localhost:8790/watch?v=test123`.
 
 ## Website

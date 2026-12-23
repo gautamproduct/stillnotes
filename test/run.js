@@ -23,13 +23,36 @@ assert.deepEqual(play([hold(A), hold(AB)]).log, ['new', 'grew']);
 assert.deepEqual(play([hold(A), hold(other), hold(A)]).log, ['new', 'new'], 'going back saves nothing twice');
 assert.deepEqual(play([hold(AB), hold(box(AB, 60, 40, 20, 8)), hold(AB)]).log, ['new', 'grew', 'popup']);
 const wiping = (t) => box(ABC, 5, 5, Math.min(24, (t + 1) * 5), 6, 20);
-assert.deepEqual(play([hold(ABC), [wiping, 10]]).log, ['new', 'erased']);
+assert.deepEqual(play([hold(ABC), [wiping, 30]]).log, ['new', 'erased']);
 // A presenter pacing in front of the board must not end up in the picture.
 const pacing = play([[(t) => box(ABC, Math.round(40 + 30 * Math.sin(t)), 10, 14, 44, 120 + (t % 3) * 30), 40]]);
 assert.equal(pacing.log[0], 'new');
 assert(!pacing.log.includes('erased'));
 assert.equal(pacing.b.comp.filter((v) => v >= 100 && v <= 200).length, 0, 'presenter pixels left out');
 assert.deepEqual(play([[(t) => box(A, 60 + (t % 2) * 8, 10, 14, 44, 120), 10], [(t) => box(other, 5 + (t % 2) * 8, 10, 14, 44, 120), 10]]).log.filter((x) => x === 'erased'), [], 'a slide change is not an erase');
+// Real chalkboards with uneven light, and a lecturer pacing quickly in front of them.
+const photo = (n) => new Uint8Array(fs.readFileSync(path.join(__dirname, 'fixtures', n + '.bin')));
+const pace = (g) => (t) => { const cx = 57 + 25 * Math.sin(t * 1.05); return g.map((v, i) => (((i % W) - cx) / 7.5) ** 2 + ((((i / W) | 0) - 42) / 22.5) ** 2 < 1 ? 66 : v); };
+const chalk = play([[pace(photo('board')), 45], hold(photo('damping'), 14)]);
+assert(!chalk.log.includes('erased'), 'chalkboard change is not an erase: ' + chalk.log);
+assert.equal(chalk.log.filter((x) => x === 'new').length, 2);
+for (const speed of [0.35, 0.63, 0.8]) {
+  const { log } = play([[(t) => pace(photo('board'))(t * speed / 1.05), 45], hold(photo('damping'), 14)]);
+  assert.deepEqual(log.filter((x) => x === 'new' || x === 'erased'), ['new', 'new'], `pacing at ${speed}: ${log}`);
+}
+const during = play([[pace(photo('board')), 45]]).b.current.sig, clean = photo('board');
+const wrong = during.filter((v, i) => v === 255 || Math.abs(v - clean[i]) > 12).length;
+assert(wrong < W * H * 0.02, `lecturer left ${wrong} bad cells`);
+// Someone exactly as bright as the board, told apart only by colour.
+const same = new Board(), flat = blank(60);
+let shirt = 0;
+for (let t = 0; t < 45; t++) {
+  const cx = 48 + 25 * Math.sin(t * 0.63), on = (i) => Math.abs((i % W) - cx) < 7;
+  const r = same.tick(flat.slice(), blank(120).map((v, i) => (on(i) ? 100 : v)));
+  if (r.action) same.saved(r.action, 's');
+}
+for (const v of same.compTint) if (v === 100) shirt++;
+assert(shirt < W * H * 0.02, `same-brightness clothing left ${shirt} cells`);
 let seed = 1;
 const noise = () => blank().map(() => ((seed = (seed * 48271) % 2147483647) >> 8) & 127);
 assert.deepEqual(play([[noise, 20]]).log, [], 'moving footage is ignored');

@@ -1,0 +1,57 @@
+<!doctype html><meta charset="utf-8"><title>Scene renderer</title><body style="margin:0;background:#333"><script>
+// Draws the website's lecture pictures. Run `node tools/scenes.js` and open http://localhost:8792 to redraw them.
+const W = 1280, H = 720;
+let seed = 7; const R = () => (seed = (seed * 48271) % 2147483647) / 2147483647, rr = (a, b) => a + R() * (b - a);
+const cv = (w = W, h = H) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; };
+function grain(x, amt) { const d = x.getImageData(0, 0, W, H), p = d.data; for (let i = 0; i < p.length; i += 4) { const n = (R() - .5) * amt; p[i] += n; p[i + 1] += n; p[i + 2] += n; } x.putImageData(d, 0, 0); }
+function radial(x, cx, cy, r, a, b) { const g = x.createRadialGradient(cx, cy, 0, cx, cy, r); g.addColorStop(0, a); g.addColorStop(1, b); x.fillStyle = g; x.fillRect(0, 0, W, H); }
+
+function chalk(x, draw) { // strokes broken up by the board's texture
+  const [c, k] = cv(); k.strokeStyle = k.fillStyle = '#f1f2ea'; k.lineCap = k.lineJoin = 'round'; draw(k);
+  const d = k.getImageData(0, 0, W, H), p = d.data; for (let i = 3; i < p.length; i += 4) if (p[i]) p[i] *= R() < .2 ? .25 : rr(.68, .98); k.putImageData(d, 0, 0);
+  x.save(); x.globalAlpha = .25; x.filter = 'blur(4px)'; x.drawImage(c, 1, 3); x.restore(); x.save(); x.filter = 'blur(.5px)'; x.drawImage(c, 0, 0); x.restore();
+}
+const wobble = (k, pts, w) => { for (let pass = 0; pass < 2; pass++) { k.lineWidth = w * (pass ? .6 : 1); k.beginPath(); pts.forEach(([a, b], i) => k[i ? 'lineTo' : 'moveTo'](a + rr(-1, 1), b + rr(-1, 1))); k.stroke(); } };
+const wave = (x0, x1, y, amp, per) => Array.from({ length: 220 }, (_, i) => { const t = i / 219; return [x0 + t * (x1 - x0), y - amp(t) * Math.sin(t * per * Math.PI * 2)]; });
+function board(person, content) {
+  seed = 21; const [c, x] = cv(); x.fillStyle = '#2b4038'; x.fillRect(0, 0, W, H);
+  x.save(); x.filter = 'blur(26px)'; for (let i = 0; i < 46; i++) { x.strokeStyle = `rgba(214,226,216,${rr(.012, .05)})`; x.lineWidth = rr(30, 95); x.beginPath(); const y = rr(0, H), a = rr(-200, W); x.moveTo(a, y); x.quadraticCurveTo(a + 250, y + rr(-110, 110), a + rr(300, 700), y + rr(-60, 60)); x.stroke(); } x.restore();
+  x.save(); x.filter = 'blur(5px)'; x.globalAlpha = .05; x.fillStyle = '#fff'; x.font = '44px Chalkduster'; x.fillText('F = ma   steady load', 640, 590); x.restore();
+  chalk(x, content);
+  if (person) {
+    x.save(); x.filter = 'blur(20px)'; x.fillStyle = 'rgba(0,0,0,.45)'; x.beginPath(); x.ellipse(935, 520, 150, 330, 0, 0, 7); x.fill(); x.restore();
+    x.save(); x.filter = 'blur(1.6px)';
+    let g = x.createLinearGradient(760, 0, 1090, 0); g.addColorStop(0, '#5a6880'); g.addColorStop(.5, '#3a465c'); g.addColorStop(1, '#1d2534'); x.fillStyle = g;
+    x.beginPath(); x.moveTo(745, 720); x.bezierCurveTo(752, 520, 765, 425, 860, 392); x.quadraticCurveTo(925, 372, 990, 392); x.bezierCurveTo(1085, 425, 1098, 540, 1108, 720); x.fill();
+    x.strokeStyle = g; x.lineWidth = 62; x.lineCap = 'round'; x.lineJoin = 'round'; x.beginPath(); x.moveTo(805, 460); x.lineTo(715, 520); x.lineTo(668, 412); x.stroke();
+    x.strokeStyle = '#a8765a'; x.lineWidth = 34; x.beginPath(); x.moveTo(665, 394); x.lineTo(655, 352); x.stroke(); x.strokeStyle = '#f4f4ec'; x.lineWidth = 8; x.beginPath(); x.moveTo(650, 340); x.lineTo(638, 318); x.stroke();
+    x.fillStyle = '#94644b'; x.fillRect(893, 325, 66, 80);
+    g = x.createRadialGradient(895, 250, 10, 925, 265, 105); g.addColorStop(0, '#39281f'); g.addColorStop(1, '#130d0b'); x.fillStyle = g; x.beginPath(); x.ellipse(925, 262, 68, 86, 0, 0, 7); x.fill();
+    x.fillStyle = '#9d6d52'; x.beginPath(); x.ellipse(858, 280, 11, 20, .1, 0, 7); x.fill();
+    x.strokeStyle = 'rgba(255,255,255,.13)'; x.lineWidth = 3; x.beginPath(); x.moveTo(862, 398); x.quadraticCurveTo(925, 420, 988, 398); x.stroke();
+    x.strokeStyle = 'rgba(0,0,0,.18)'; x.lineWidth = 6; for (const [a, b] of [[840, 480], [1000, 470], [925, 540]]) { x.beginPath(); x.moveTo(a, b); x.quadraticCurveTo(a + 22, b + 90, a - 8, 720); x.stroke(); } x.restore();
+  }
+  x.globalCompositeOperation = 'soft-light'; radial(x, 430, 90, 900, 'rgba(255,246,220,.75)', 'rgba(0,0,0,.5)'); x.globalCompositeOperation = 'source-over'; radial(x, 560, 300, 900, 'rgba(0,0,0,0)', 'rgba(0,0,0,.48)'); grain(x, 15); return c;
+}
+const resonance = (k) => { k.font = '54px Chalkduster'; k.fillText('Resonance', 80, 110); wobble(k, [[80, 130], [420, 126]], 4); wobble(k, wave(90, 790, 330, (t) => 12 + 118 * t * t, 6), 5); wobble(k, [[80, 330], [830, 332]], 3); wobble(k, [[82, 200], [80, 470]], 3);
+  k.font = '30px Chalkduster'; k.fillText('time', 770, 372); k.fillText('push at the right rhythm', 90, 545); wobble(k, [[540, 535], [650, 480]], 4); wobble(k, [[626, 480], [652, 479], [645, 504]], 4);
+  k.font = '46px Chalkduster'; k.fillText('f =', 860, 235); k.fillText('1', 972, 206); k.fillText('2π', 950, 272); wobble(k, [[944, 222], [1024, 221]], 4); k.fillText('k', 1100, 206); k.fillText('m', 1092, 272); wobble(k, [[1086, 222], [1146, 221]], 4); wobble(k, [[1046, 238], [1058, 284], [1074, 156], [1160, 155]], 4);
+  k.strokeStyle = '#ffd98a'; wobble(k, Array.from({ length: 60 }, (_, i) => [1005 + 200 * Math.cos(i / 9.2), 222 + 112 * Math.sin(i / 9.2)]), 4); };
+const damping = (k) => { k.font = '54px Chalkduster'; k.fillText('Damping', 80, 110); wobble(k, [[80, 130], [370, 127]], 4); wobble(k, wave(90, 800, 325, (t) => 135 * Math.exp(-3.2 * t), 6), 5); wobble(k, [[80, 325], [840, 327]], 3); k.strokeStyle = '#ffd98a'; wobble(k, Array.from({ length: 80 }, (_, i) => [90 + i * 9, 325 - 140 * Math.exp(-3.2 * i / 79)]), 3); k.strokeStyle = '#f1f2ea';
+  k.font = '32px Chalkduster'; k.fillText('1. tuned mass', 880, 210); k.fillText('2. viscous fluid', 880, 275); k.fillText('3. friction', 880, 340); k.fillText('motion  →  heat', 90, 545); };
+
+function hall() {
+  seed = 5; const [c, x] = cv(); let g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#141720'); g.addColorStop(1, '#07080c'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  for (let i = 0; i < 17; i++) { x.fillStyle = `rgba(150,120,90,${i % 2 ? .1 : .05})`; x.fillRect(i * 78, 0, 74, 560); }
+  x.save(); x.filter = 'blur(70px)'; x.fillStyle = 'rgba(150,185,240,.5)'; x.fillRect(210, 60, 800, 470); x.restore();
+  const [sx, sy, sw, sh] = [236, 62, 760, 428]; x.fillStyle = '#05060a'; x.fillRect(sx - 9, sy - 9, sw + 18, sh + 18); g = x.createLinearGradient(sx, sy, sx + sw, sy + sh); g.addColorStop(0, '#f6f9ff'); g.addColorStop(1, '#dbe5f6'); x.fillStyle = g; x.fillRect(sx, sy, sw, sh);
+  x.save(); x.filter = 'blur(.6px)'; x.translate(sx, sy); x.fillStyle = '#172033'; x.font = '600 40px Helvetica Neue'; x.fillText('Why do bridges sway?', 48, 78); x.font = '19px Helvetica Neue'; x.fillStyle = '#5b6780'; x.fillText('Suspension decks and natural frequency', 48, 110);
+  x.fillStyle = '#cfe0f3'; x.fillRect(48, 338, 664, 42); x.strokeStyle = '#33415c'; x.lineWidth = 6; x.beginPath(); x.moveTo(48, 298); x.lineTo(712, 298); x.stroke(); x.lineWidth = 11; for (const a of [208, 552]) { x.beginPath(); x.moveTo(a, 356); x.lineTo(a, 148); x.stroke(); }
+  const cable = (a) => a < 208 ? 296 - 142 * ((a - 48) / 160) ** 1.6 : a > 552 ? 296 - 142 * ((712 - a) / 160) ** 1.6 : 154 + 118 * (1 - ((a - 380) / 172) ** 2); x.strokeStyle = '#d2513b'; x.lineWidth = 5; x.beginPath(); for (let a = 48; a <= 712; a += 4) x[a === 48 ? 'moveTo' : 'lineTo'](a, cable(a)); x.stroke(); x.lineWidth = 1.6; for (let a = 72; a < 712; a += 20) { x.beginPath(); x.moveTo(a, cable(a)); x.lineTo(a, 297); x.stroke(); } x.restore();
+  x.save(); x.filter = 'blur(2px)'; g = x.createLinearGradient(1050, 0, 1190, 0); g.addColorStop(0, '#4b5468'); g.addColorStop(.35, '#1b1f2a'); g.addColorStop(1, '#0b0d13'); x.fillStyle = g; x.beginPath(); x.moveTo(1052, 640); x.bezierCurveTo(1054, 440, 1062, 345, 1098, 334); x.lineTo(1142, 334); x.bezierCurveTo(1184, 348, 1190, 450, 1192, 640); x.fill(); g = x.createLinearGradient(1092, 0, 1150, 0); g.addColorStop(0, '#b98d72'); g.addColorStop(.5, '#4a342b'); g.addColorStop(1, '#17100e'); x.fillStyle = g; x.beginPath(); x.ellipse(1118, 288, 27, 36, 0, 0, 7); x.fill(); x.fillStyle = '#120d0c'; x.beginPath(); x.ellipse(1123, 272, 29, 26, .2, 0, 7); x.fill(); x.restore();
+  for (let row = 0; row < 3; row++) { const s = .72 + row * .36, y = 560 + row * 62, gap = 118 * s; x.save(); x.filter = `blur(${2 + row * 2}px)`; for (let a = -40 + row * 37; a < W + 60; a += gap * rr(.88, 1.18)) { if (R() < .1) continue; const h = rr(-12, 12), k = 28 - row * 7; x.fillStyle = `rgb(${k},${k + 3},${k + 10})`; x.beginPath(); x.ellipse(a, y + h, 29 * s, 37 * s, 0, 0, 7); x.fill(); x.beginPath(); x.ellipse(a, y + h + 86 * s, 62 * s, 54 * s, 0, 0, 7); x.fill(); x.strokeStyle = `rgba(170,200,250,${.34 - row * .1})`; x.lineWidth = 2.4; x.beginPath(); x.ellipse(a, y + h, 28 * s, 36 * s, 0, Math.PI * 1.15, Math.PI * 1.85); x.stroke(); } x.restore(); }
+  radial(x, 620, 280, 860, 'rgba(0,0,0,0)', 'rgba(0,0,0,.6)'); grain(x, 17); return c;
+}
+const out = { hall: hall(), 'board-person': board(true, resonance), board: board(false, resonance), damping: board(false, damping) };
+(async () => { for (const [n, c] of Object.entries(out)) { document.body.append(c); c.style.cssText = 'width:50%;display:inline-block;vertical-align:top'; const b = await new Promise((r) => c.toBlob(r, 'image/jpeg', .84)); await fetch('/save/' + n, { method: 'POST', body: b }); } document.title = 'Saved'; })();
+</script>

@@ -206,7 +206,7 @@ const routes = {
   },
 };
 
-const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.png': 'image/png', '.zip': 'application/zip', '.txt': 'text/plain', '.xml': 'application/xml' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.png': 'image/png', '.jpg': 'image/jpeg', '.zip': 'application/zip', '.txt': 'text/plain', '.xml': 'application/xml' };
 function page(pathname, res) {
   const file = path.join(SITE, pathname.endsWith('/') ? pathname + 'index.html' : pathname);
   if (!file.startsWith(SITE + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) throw new Fail(404, 'Not found.');

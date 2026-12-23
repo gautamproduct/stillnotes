@@ -10,6 +10,13 @@
     return out;
   }
 
+  // Red against blue, so clothes as bright as the board still count as different from it.
+  function tint(rgba) {
+    const out = new Uint8Array(rgba.length / 4);
+    for (let i = 0; i < out.length; i++) out[i] = 128 + (rgba[i * 4] - rgba[i * 4 + 2]) / 2;
+    return out;
+  }
+
   // Cells never seen in one of the pictures say nothing about change.
   function diff(a, b) {
     let n = 0;
@@ -17,79 +24,116 @@
     return n / a.length;
   }
 
-  function background(g) {
-    const hist = new Array(16).fill(0);
-    for (const v of g) if (v !== UNKNOWN) hist[v >> 4]++;
-    return hist.indexOf(Math.max(...hist)) * 16 + 8;
+  // How far each cell stands out from the board around it. The local median copes with
+  // uneven light and chalk dust, which one background shade for the whole board can't.
+  const inkCache = new WeakMap();
+  function inkOf(sig) {
+    if (inkCache.has(sig)) return inkCache.get(sig);
+    const R = 8, out = new Uint8Array(N);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const v = sig[y * W + x];
+      if (v === UNKNOWN) continue;
+      const hist = new Uint16Array(64);
+      let n = 0;
+      for (let j = Math.max(0, y - R); j <= Math.min(H - 1, y + R); j++)
+        for (let i = Math.max(0, x - R); i <= Math.min(W - 1, x + R); i++) {
+          const c = sig[j * W + i];
+          if (c !== UNKNOWN) { hist[c >> 2]++; n++; }
+        }
+      let k = 0;
+      for (let sum = hist[0]; sum * 2 < n; sum += hist[++k]);
+      const d = Math.abs(v - (k * 4 + 2));
+      out[y * W + x] = d > 16 ? d : 0;
+    }
+    inkCache.set(sig, out);
+    return out;
   }
 
   // Share of the writing in `saved` that is still there in `next`.
   function inkKept(saved, next) {
-    const bg = background(saved);
+    const ink = inkOf(saved);
     let total = 0, kept = 0;
-    for (let i = 0; i < saved.length; i++) {
-      if (saved[i] === UNKNOWN || next[i] === UNKNOWN || Math.abs(saved[i] - bg) <= 25) continue;
+    for (let i = 0; i < N; i++) {
+      if (!ink[i] || next[i] === UNKNOWN) continue;
       total++;
-      if (Math.abs(saved[i] - next[i]) <= Math.abs(saved[i] - bg) / 2) kept++;
+      if (Math.abs(saved[i] - next[i]) <= ink[i] / 2) kept++;
     }
     return total ? kept / total : 0;
   }
 
   // Cells holding writing that is present in `a` and gone in `b`.
   function inkLost(sig, a, b) {
-    const bg = background(sig);
+    const ink = inkOf(sig);
     let n = 0;
-    for (let i = 0; i < sig.length; i++) {
-      const ink = Math.abs(sig[i] - bg);
-      if (sig[i] === UNKNOWN || a[i] === UNKNOWN || b[i] === UNKNOWN || ink <= 25) continue;
-      if (Math.abs(sig[i] - a[i]) <= ink / 2 && Math.abs(sig[i] - b[i]) > ink / 2) n++;
+    for (let i = 0; i < N; i++) {
+      if (!ink[i] || a[i] === UNKNOWN || b[i] === UNKNOWN) continue;
+      if (Math.abs(sig[i] - a[i]) <= ink[i] / 2 && Math.abs(sig[i] - b[i]) > ink[i] / 2) n++;
     }
     return n;
   }
+
+  const NO_TINT = new Uint8Array(N);
 
   class Board {
     constructor(history = []) {
       this.history = history; // [{id, sig}] of slides already saved for this video
       this.comp = new Uint8Array(N).fill(UNKNOWN);
       this.still = new Uint8Array(N);
+      this.guess = new Uint8Array(N);  // majority vote for cells only glimpsed between movements
+      this.guessTint = new Uint8Array(N);
+      this.compTint = new Uint8Array(N);
+      this.votes = new Uint8Array(N);
       this.last = null;
       this.current = null;    // {id, sig} of the slide being shown
       this.before = null;     // that slide before its latest addition
       this.sinceGrowth = 0;
-      this.peakLoss = 0;      // most writing lost in one tick since the last save
+      this.losses = [];       // writing lost in each of the last few ticks
+      this.recoloured = 0;    // cells whose colour was corrected since the last save
+      this.hidden = 0;        // ticks for which part of the writing has been missing
       this.sinceSave = 0;
     }
 
     // Returns {cut, paint, action, target}. `paint` lists cells to copy from this video frame.
-    tick(g) {
+    tick(g, c = NO_TINT) {
       const out = { cut: false, paint: [], action: null, target: null };
-      if (!this.last) { this.last = g; return out; }
+      if (!this.last) { this.last = g; this.lastTint = c; return out; }
       let moved = 0;
       for (let i = 0; i < N; i++) if (this.still[i] < 250) this.still[i]++;
       for (let i = 0; i < N; i++) {
-        if (Math.abs(g[i] - this.last[i]) <= 12) continue;
+        if (Math.abs(g[i] - this.last[i]) <= 12 && Math.abs(c[i] - this.lastTint[i]) <= 6) continue;
         moved++;
         // Neighbours restart too, so the soft edge of a moving person isn't kept.
         const cx = i % W, cy = (i / W) | 0;
         for (let y = Math.max(0, cy - 1); y <= Math.min(H - 1, cy + 1); y++)
           for (let x = Math.max(0, cx - 1); x <= Math.min(W - 1, cx + 1); x++) this.still[y * W + x] = 0;
       }
-      if (this.current) this.peakLoss = Math.max(this.peakLoss, inkLost(this.current.sig, this.last, g));
+      this.losses.push(this.current ? inkLost(this.current.sig, this.last, g) : 0);
+      if (this.losses.length > 8) this.losses.shift();
       this.last = g;
+      this.lastTint = c;
       this.sinceGrowth++;
       this.sinceSave++;
       if (moved / N > 0.5) {
         out.cut = true;
         this.comp.fill(UNKNOWN);
         this.still.fill(0);
+        this.votes.fill(0);
         return out;
       }
       let known = 0, fresh = 0;
       for (let i = 0; i < N; i++) {
         // Every settled cell is repainted: thin strokes barely move a cell's average.
-        if (this.still[i] >= SETTLE) {
+        const agrees = Math.abs(this.guess[i] - g[i]) <= 12 && Math.abs(this.guessTint[i] - c[i]) <= 6;
+        if (this.votes[i] === 0) { this.guess[i] = g[i]; this.guessTint[i] = c[i]; this.votes[i] = 1; }
+        else if (!agrees) this.votes[i]--;
+        else if (this.votes[i] < 14) this.votes[i]++;
+        // Fills gaps, and also corrects a cell where someone paused for a moment.
+        const glimpsed = agrees && this.still[i] >= 1 && this.votes[i] >= (this.comp[i] === UNKNOWN ? 5 : 8);
+        if (this.still[i] >= SETTLE || glimpsed) {
           if (this.comp[i] === UNKNOWN || Math.abs(this.comp[i] - g[i]) > 12) fresh++;
+          if (Math.abs(this.compTint[i] - c[i]) > 6) this.recoloured++;
           this.comp[i] = g[i];
+          this.compTint[i] = c[i];
           out.paint.push(i);
         }
         if (this.comp[i] !== UNKNOWN) known++;
@@ -99,11 +143,12 @@
 
       const cur = this.current;
       if (cur && diff(cur.sig, this.comp) < SAME) {
+        this.hidden = 0;
         // Same slide, but a little more of it has been uncovered since it was saved.
         let better = 0;
         for (let i = 0; i < N; i++) if (this.comp[i] !== UNKNOWN && (cur.sig[i] === UNKNOWN || Math.abs(cur.sig[i] - this.comp[i]) > 6)) better++;
         // Never while writing is disappearing, or a half-wiped board would replace the full one.
-        if (better >= 4 && this.sinceSave >= 6 && !inkLost(cur.sig, cur.sig, this.comp)) { out.action = 'refine'; out.target = cur.id; }
+        if ((better >= 4 || this.recoloured >= 4) && this.sinceSave >= 6 && !inkLost(cur.sig, cur.sig, this.comp)) { out.action = 'refine'; out.target = cur.id; }
         return out;
       }
       const seen = this.history.find((h) => h !== cur && diff(h.sig, this.comp) < SAME);
@@ -113,14 +158,16 @@
       } else if (seen) {
         this.current = seen;         // rewatching: already saved
         this.before = null;
-        this.peakLoss = 0;
+        this.hidden = 0;
       } else if (!cur) {
         out.action = 'new';
       } else {
         const kept = inkKept(cur.sig, this.comp);
+        // Mostly intact writing may just be behind someone, so give them time to move.
+        if (kept > 0.5 && kept <= 0.9 && ++this.hidden < 15) return out;
         out.target = cur.id;
         // A slide change drops the old writing at once; wiping a board takes several ticks.
-        const sudden = this.peakLoss >= 0.6 * inkLost(cur.sig, cur.sig, this.comp);
+        const sudden = Math.max(...this.losses) >= 0.4 * inkLost(cur.sig, cur.sig, this.comp);
         out.action = kept > 0.9 ? 'grew' : kept > 0.25 && !sudden ? 'erased' : 'new';
       }
       return out;
@@ -142,7 +189,8 @@
         this.history.push(this.current);
         this.before = null;
       }
-      this.peakLoss = 0;
+      this.hidden = 0;
+      this.recoloured = 0;
       this.sinceSave = 0;
       return sig;
     }
@@ -151,5 +199,5 @@
   const pack = (sig) => btoa(String.fromCharCode(...sig));
   const unpack = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 
-  root.Detect = { W, H, UNKNOWN, grey, diff, inkKept, Board, pack, unpack };
+  root.Detect = { W, H, UNKNOWN, grey, tint, diff, inkKept, Board, pack, unpack };
 })(globalThis);

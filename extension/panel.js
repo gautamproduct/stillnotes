@@ -19,7 +19,7 @@ const say = (t) => {
 };
 const countPicked = () => {
   const n = visible().filter((f) => picked.has(f.id)).length;
-  $('export').querySelector('summary').textContent = n ? `Export ${n} selected` : 'Export all';
+  $('export').querySelector('summary').textContent = n ? `Export ${n}` : 'Export';
 };
 const plural = (n) => `${n} frame${n === 1 ? '' : 's'}`;
 async function send(msg) {
@@ -87,9 +87,9 @@ function card(f) {
     if (!timer) return;
     clearTimeout(timer);
     timer = null;
-    send({ type: 'edit', videoId: vid, id: f.id, patch: { note: note.value } });
+    send({ type: 'edit', videoId: vid, id: f.id, patch: { note: note.value } }).finally(() => { if (!timer) delete note.dataset.unsaved; });
   };
-  note.oninput = () => { clearTimeout(timer); timer = setTimeout(flush, 300); };
+  note.oninput = () => { note.dataset.unsaved = '1'; clearTimeout(timer); timer = setTimeout(flush, 300); };
   note.onblur = flush;
   addEventListener('pagehide', flush);
   const tag = el('span', { className: 'tag' });
@@ -110,7 +110,7 @@ function refresh(node, f) {
   tag.textContent = f.erased ? 'Before erase' : 'Auto';
   tag.hidden = !f.auto;
   const note = node.querySelector('textarea');
-  if (note !== document.activeElement) note.value = f.note;
+  if (note !== document.activeElement && !note.dataset.unsaved) note.value = f.note;
 }
 
 // Reuse existing cards so typing in a note isn't interrupted by a redraw.
@@ -120,6 +120,7 @@ function render() {
   $('notebook').disabled = $('save-cloud').disabled = !doc;
   $('tools').hidden = !doc;
   $('empty').hidden = !!doc;
+  $('export').hidden = !doc;
   countPicked();
   const list = $('frames');
   const have = new Map([...list.children].map((n) => [n.dataset.id, n]));

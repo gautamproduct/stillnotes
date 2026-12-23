@@ -34,7 +34,7 @@ for (const [file, [title, description, robots]] of Object.entries(pages)) {
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
 ${robots ? `<meta name="robots" content="${robots}"><meta name="referrer" content="no-referrer">` : ''}${canonical ? `<link rel="canonical" href="${canonical}"><meta property="og:url" content="${canonical}">` : ''}
-<meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}"><meta property="og:type" content="website">
+<meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}"><meta property="og:type" content="website">${url ? `<meta property="og:image" content="${url}/img/board-person.jpg"><meta name="twitter:card" content="summary_large_image">` : ''}
 <link rel="icon" href="${up}icon.png"><link rel="stylesheet" href="${up}style.css">
 ${app ? `<script type="application/ld+json">${JSON.stringify(app)}</script>` : ''}
 <script src="${up}config.js" defer></script><script src="${up}app.js" defer></script>
@@ -50,6 +50,7 @@ ${body}</main>
 `);
 }
 for (const f of fs.readdirSync(at('site'))) if (/\.(js|css|png)$/.test(f)) fs.copyFileSync(at('site', f), at('public', f));
+fs.cpSync(at('site/img'), at('public/img'), { recursive: true });
 fs.copyFileSync(at('extension/config.js'), at('public/config.js'));
 fs.writeFileSync(at('public/robots.txt'), `User-agent: *\nAllow: /\n${url ? `Sitemap: ${url}/sitemap.xml\n` : ''}`);
 if (url) fs.writeFileSync(at('public/sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${Object.entries(pages).filter(([, p]) => !p[2]).map(([f]) => `<url><loc>${url}/${f.replace(/index\.html$/, '')}</loc></url>`).join('\n')}\n</urlset>\n`);

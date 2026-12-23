@@ -3,7 +3,7 @@
 const http = require('http'), fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..');
 const read = (f) => fs.readFileSync(path.join(root, f));
-const page = `<!doctype html><title>Water cycle lecture - YouTube</title><style>body{margin:0;display:flex;font:14px system-ui}iframe{width:400px;height:100vh;border:0}video{width:640px}</style>
+const page = `<!doctype html><title>Why bridges sway: resonance and damping - YouTube</title><style>body{margin:0;display:flex;font:14px system-ui}iframe{width:400px;height:100vh;border:0}video{width:640px}</style>
 <div><video muted></video><div class="ytp-right-controls" style="background:#222;height:40px"></div><p id="phase"></p></div><iframe id="panel"></iframe><iframe id="bg" hidden></iframe>
 <script>
 const data = {}, changed = [], toBg = [], toTab = [], copy = (x) => x === undefined ? x : JSON.parse(JSON.stringify(x));
@@ -21,12 +21,11 @@ window.stubs = { bg: make(toBg), panel: make([]) };
 window.chrome = make(toTab);
 window.data = data;
 const c = document.createElement('canvas'); c.width = 1280; c.height = 720; const x = c.getContext('2d');
-let t = 0;
+let t = 0; const pics = ['board', 'damping'].map((n) => Object.assign(new Image(), { src: '/img/' + n + '.jpg' }));
 function draw() {
   t += 0.1; const s = t % 60;
-  x.fillStyle = '#14302a'; x.fillRect(0, 0, 1280, 720); x.fillStyle = '#fff'; x.font = '60px system-ui';
-  if (s < 30) { x.fillText('Water cycle: evaporation', 60, 120); if (s > 10) x.fillText('Condensation makes clouds', 60, 330); x.fillStyle = '#c96'; x.fillRect(700 + 300 * Math.sin(t * 1.5), 160, 170, 560); }
-  else { x.fillText('Rainfall by month', 500, 560); x.fillRect(80, 200, 300, 200); }
+  const pic = pics[s < 30 ? 0 : 1]; if (pic.complete) x.drawImage(pic, 0, 0, 1280, 720);
+  if (s < 30) { x.fillStyle = '#35425a'; x.beginPath(); x.ellipse(760 + 330 * Math.sin(t * 0.9), 560, 100, 300, 0, 0, 7); x.fill(); }
   document.getElementById('phase').textContent = s.toFixed(1);
 }
 setInterval(draw, 100); draw();
@@ -37,6 +36,7 @@ http.createServer((req, res) => {
   const p = new URL(req.url, 'http://x').pathname;
   const send = (type, body) => res.writeHead(200, { 'content-type': type, 'cache-control': 'no-store' }).end(body);
   if (p === '/watch') return send('text/html', page);
+  if (/^\/img\/[\w-]+\.jpg$/.test(p)) return send('image/jpeg', read('site' + p));
   if (p === '/bg') return send('text/html', '<script>window.chrome=parent.stubs.bg</script><script src="/ext/background.js"></script>');
   if (p === '/ext/panel.html') return send('text/html', String(read('extension/panel.html')).replace('<head>', '<head><script>window.chrome=parent.stubs.panel</script>'));
   if (p === '/ext/config.js' && process.env.API_URL) return send('text/javascript', `globalThis.STILLNOTES={API_URL:'${process.env.API_URL}',SITE_URL:'${process.env.API_URL}'}`);

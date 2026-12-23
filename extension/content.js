@@ -33,7 +33,7 @@
     if (!el) {
       el = document.createElement('div');
       el.id = 'stillnotes-toast';
-      el.style.cssText = 'position:fixed;left:24px;bottom:24px;z-index:99999;background:#12372a;color:#f4f1e8;padding:10px 16px;border-radius:8px;font:500 14px system-ui';
+      el.style.cssText = 'position:fixed;left:24px;bottom:24px;z-index:99999;background:#11131c;color:#fff;padding:10px 16px;border-radius:8px;font:500 14px system-ui';
       document.body.appendChild(el);
     }
     el.textContent = text;
@@ -100,7 +100,8 @@
       const now = full(v), time = v.currentTime;
       if (!page || page.width !== now.width || page.height !== now.height) [page] = canvas(now.width, now.height);
       sctx.drawImage(now, 0, 0, Detect.W, Detect.H);
-      const r = board.tick(Detect.grey(sctx.getImageData(0, 0, Detect.W, Detect.H).data));
+      const cells = sctx.getImageData(0, 0, Detect.W, Detect.H).data;
+      const r = board.tick(Detect.grey(cells), Detect.tint(cells));
       const px = page.getContext('2d'), cw = page.width / Detect.W, ch = page.height / Detect.H;
       if (r.cut) px.clearRect(0, 0, page.width, page.height);
       // Copy settled cells in horizontal runs.
