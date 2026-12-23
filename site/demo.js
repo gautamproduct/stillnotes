@@ -9,6 +9,7 @@
   const imgs = [...document.querySelectorAll('.video > img')];
   let t = 0, playing = !matchMedia('(prefers-reduced-motion:reduce)').matches;
   const now = () => Math.floor(t / EACH) % 3, seconds = () => scenes[now()].from + Math.floor(t % EACH);
+  const replay = (node) => { node.classList.remove('go'); void node.offsetWidth; node.classList.add('go'); };
   function draw() {
     imgs.forEach((im, i) => im.classList.toggle('on', i === now()));
     $('demo-time').textContent = `${stamp(seconds())} / ${stamp(TOTAL)}`;
@@ -16,22 +17,36 @@
     $('demo-play').textContent = playing ? '❚❚' : '▶';
     $('demo-play').ariaLabel = playing ? 'Pause the demo' : 'Play the demo';
   }
-  setInterval(() => { if (playing) { t = (t + 0.25) % (EACH * 3); draw(); } }, 250);
-  $('demo-play').onclick = () => { playing = !playing; draw(); };
-  $('demo-capture').onclick = () => {
-    const flash = document.querySelector('.flash');
-    flash.classList.remove('go'); void flash.offsetWidth; flash.classList.add('go');
-    // Nothing new on this scene: move on, so a press always gives a result.
-    if (saved.has(now()) && saved.size < 3) { t = [0, 1, 2].find((i) => !saved.has(i)) * EACH; draw(); }
+  function save(auto) {
     const i = now(), s = scenes[i];
     if (saved.has(i)) return;
     saved.add(i);
-    const p = el('p', { className: 'typing' });
-    $('demo-list').prepend(el('div', { className: 'mini new' }, el('div', { className: 'shot' }, el('img', { src: `img/${s.save}.jpg`, alt: '' }), el('i', { textContent: stamp(seconds()) })), p, el('em', { textContent: s.label })));
+    replay(document.querySelector('.flash'));
+    const p = el('p', { className: 'typing', role: 'textbox', ariaLabel: 'Note' });
+    try { p.contentEditable = 'plaintext-only'; } catch { p.contentEditable = 'true'; }
+    const shot = el('div', { className: 'shot' }, el('img', { src: `img/${s.save}.jpg`, alt: '' }), el('i', { textContent: stamp(seconds()) }));
+    if (auto) shot.append(el('i', { className: 'r', textContent: 'Auto' }));
+    $('demo-list').prepend(el('div', { className: 'mini new' }, shot, p, el('em', { textContent: s.label })));
     $('demo-list').scrollTop = 0;
     $('demo-count').textContent = `${saved.size} frames`;
     let n = 0;
-    const type = setInterval(() => { p.textContent = s.note.slice(0, ++n); if (n >= s.note.length) { clearInterval(type); p.className = ''; } }, 24);
+    const type = setInterval(() => {
+      const mine = document.activeElement === p; // the visitor started typing: leave it to them
+      if (!mine) p.textContent = s.note.slice(0, ++n);
+      if (mine || n >= s.note.length) { clearInterval(type); p.className = ''; }
+    }, 24);
+  }
+  setInterval(() => {
+    if (!playing) return;
+    t = (t + 0.25) % (EACH * 3);
+    draw();
+    if (t % EACH >= 1.5) save(true); // auto-capture, once the slide has settled
+  }, 250);
+  $('demo-play').onclick = () => { playing = !playing; draw(); };
+  $('demo-capture').onclick = () => {
+    if (saved.size === 3) { $('demo-toast').textContent = 'All saved. Now try it on a real lecture.'; return replay($('demo-toast')); }
+    if (saved.has(now())) { t = [0, 1, 2].find((i) => !saved.has(i)) * EACH; draw(); }
+    save(false);
   };
   draw();
   const cmp = $('compare'), range = cmp.querySelector('input');

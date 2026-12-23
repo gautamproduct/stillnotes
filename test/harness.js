@@ -3,8 +3,8 @@
 const http = require('http'), fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..');
 const read = (f) => fs.readFileSync(path.join(root, f));
-const page = `<!doctype html><title>Why bridges sway: resonance and damping - YouTube</title><style>body{margin:0;display:flex;font:14px system-ui}iframe{width:400px;height:100vh;border:0}video{width:640px}</style>
-<div><video muted></video><div class="ytp-right-controls" style="background:#222;height:40px"></div><p id="phase"></p></div><iframe id="panel"></iframe><iframe id="bg" hidden></iframe>
+const page = `<!doctype html><title>Why bridges sway: resonance and damping - YouTube</title><style>body{margin:0;display:flex;font:14px system-ui}iframe{width:400px;height:100vh;border:0}video{width:640px}h1{display:none}.shot body{background:#0f0f0f;color:#fff}.shot video{width:calc(100vw - 448px);margin:24px 24px 0;border-radius:12px}.shot h1{display:block;font:600 22px system-ui;margin:16px 24px}.shot .ytp-right-controls,.shot #phase{display:none!important}</style><script>if(location.search.includes('shot'))document.documentElement.className='shot'</script>
+<div><video muted></video><h1>Why bridges sway: resonance and damping</h1><div class="ytp-right-controls" style="background:#222;height:40px"></div><p id="phase"></p></div><iframe id="panel"></iframe><iframe id="bg" hidden></iframe>
 <script>
 const data = {}, changed = [], toBg = [], toTab = [], copy = (x) => x === undefined ? x : JSON.parse(JSON.stringify(x));
 const ev = (list) => ({ addListener: (f) => list.push(f) });

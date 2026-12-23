@@ -6,7 +6,7 @@ require('./extension/export.js');
 const url = (process.env.SITE_URL || STILLNOTES.SITE_URL || '').replace(/\/$/, '');
 
 const pages = {
-  'index.html': ['Stillnotes: turn YouTube lectures into study notes', 'A Chrome extension that saves frames from YouTube, keeps your notes beside them, and exports to PDF, Notion, Obsidian or Markdown.'],
+  'index.html': ['Stillnotes: turn YouTube lectures into exam notes', 'Free Chrome extension that saves every slide from a YouTube lecture as you watch, keeps your notes under each one, and exports a clean PDF.'],
   'guides/index.html': ['Guides to learning from video | Stillnotes', 'Short, practical guides to taking notes from video lectures and tutorials.'],
   'guides/two-pass-notes.html': ['Watch once to collect, once to think | Stillnotes', 'A two-pass way to take notes from a lecture video without pausing every minute.'],
   'guides/auto-capture-tips.html': ['Getting clean pages from auto-capture | Stillnotes', 'Which videos suit automatic slide capture, how presenters are handled, and when to capture by hand.'],
@@ -41,10 +41,10 @@ ${app ? `<script type="application/ld+json">${JSON.stringify(app)}</script>` : '
 </head>
 <body>
 <header class="site-head"><div class="wrap"><a class="brand" href="${up || './'}"><img src="${up}icon.png" alt="" width="30" height="30">Stillnotes</a>
-<nav aria-label="Main"><a href="${up || './'}#features">Features</a><a href="${up || './'}#pricing" data-cloud hidden>Pricing</a><a href="${up}guides/">Guides</a><a href="${up}account.html" data-cloud hidden>Sign in</a></nav></div></header>
+<nav aria-label="Main"><a href="${up || './'}#features">Features</a><a href="${up || './'}#pricing" data-cloud hidden>Pricing</a><a href="${up}guides/">Guides</a><a href="${up}account.html" data-cloud hidden>Sign in</a><a class="btn" href="${up}stillnotes.zip" download>Download</a></nav></div></header>
 <main>
 ${body}</main>
-<footer class="site-foot"><div class="wrap"><span>Stillnotes is independent and not affiliated with YouTube or Google.</span><nav aria-label="Footer"><a href="${up}guides/">Guides</a><a href="${up}privacy.html">Privacy</a></nav></div></footer>
+<footer class="site-foot"><div class="wrap"><span>Stillnotes is independent and not affiliated with YouTube or Google.</span><nav aria-label="Footer"><a href="${up}guides/">Guides</a><a href="${up}privacy.html">Privacy</a><a href="https://github.com/gautamproduct/stillnotes">GitHub</a></nav></div></footer>
 </body>
 </html>
 `);
@@ -67,3 +67,9 @@ Exporter.zip(files).arrayBuffer().then((b) => {
   fs.writeFileSync(at('public/stillnotes.zip'), Buffer.from(b));
   console.log(`Built ${Object.keys(pages).length} pages${url ? ' for ' + url : ' (set SITE_URL for canonical links and a sitemap)'}`);
 });
+
+// Chrome Web Store package: same files, at the top level of the ZIP.
+const { version } = require('./extension/manifest.json');
+fs.mkdirSync(at('store'), { recursive: true });
+Exporter.zip(files.map((f) => ({ ...f, name: f.name.replace(/^stillnotes\//, '') }))).arrayBuffer()
+  .then((b) => fs.writeFileSync(at('store', `stillnotes-${version}.zip`), Buffer.from(b)));

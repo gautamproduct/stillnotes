@@ -3,3 +3,4 @@ public/
 *.db-*
 .env
 .DS_Store
+store/*.zip

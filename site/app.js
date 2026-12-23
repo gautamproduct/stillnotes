@@ -23,3 +23,8 @@ function sheet(doc) {
     el('p', {}, el('a', { href: `https://www.youtube.com/watch?v=${doc.videoId}&t=${Math.floor(f.time)}s`, textContent: '▶ ' + stamp(f.time) }), ' ' + (LABELS[f.label] || '')),
     el('p', { className: 'text', textContent: f.note })));
 }
+// After a download starts, show the install steps (on pages that have them).
+addEventListener('click', (e) => {
+  const a = e.target.closest && e.target.closest('a[download]'), steps = $('install');
+  if (a && steps && !steps.contains(a)) setTimeout(() => { steps.classList.add('got'); steps.scrollIntoView(); }, 600);
+});
