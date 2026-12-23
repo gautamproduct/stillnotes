@@ -89,6 +89,16 @@ for (const sway of [0, 0.6, 1.5]) {
   const pic = box(ABC, 55, 10, 30, 30, 120), { log } = play([hold(pic, 10), hold(ABC, 6)]);
   assert(!log.includes('refine'), 'picture removed from slide: ' + log);
 }
+// Slides that share a title bar, frame and logo: a new one is saved within a few seconds, not after a long wait.
+{
+  const b = new Board(), log = [], at = [];
+  const N = W * H;
+  const base = Uint8Array.from({ length: N }, (_, i) => { const x = i % W, y = (i / W) | 0; return x < 2 || x > W - 3 || y < 2 || y > H - 3 || (y > 5 && y < 9 && x > 6 && x < 30 && x % 2) ? 60 : 245; });
+  const slide = (k) => base.map((v, i) => { const x = i % W, y = (i / W) | 0; return y > 12 && y < 44 && (k ? x > 46 && x < 88 && (x + y) % 4 < 2 : x > 6 && x < 44 && (x + 3 * y) % 4 < 2) ? 110 : v; });
+  for (let t = 0; t < 26; t++) { const r = b.tick(slide(t >= 12 ? 1 : 0), blank(128)); if (r.action) { log.push(r.action); at.push(t); b.saved(r.action, 's' + t); } }
+  assert.deepEqual(log, ['new', 'new'], 'same-template slides: ' + log);
+  assert(at[1] - 12 <= 7, `new slide took ${at[1] - 12} ticks`);
+}
 let seed = 1;
 const noise = () => blank().map(() => ((seed = (seed * 48271) % 2147483647) >> 8) & 127);
 assert.deepEqual(play([[noise, 20]]).log, [], 'moving footage is ignored');

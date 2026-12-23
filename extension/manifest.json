@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Stillnotes: Video Lecture Notes to PDF",
-  "version": "1.1.3",
+  "version": "1.1.4",
   "description": "Capture frames from YouTube, write notes under them, and export to PDF, Notion, Obsidian or Markdown.",
   "permissions": [
     "storage",

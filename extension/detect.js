@@ -149,6 +149,7 @@
       this.recoloured = 0;    // cells whose colour was corrected since the last save
       this.hidden = 0;        // ticks for which part of the writing has been missing
       this.sinceSave = 0;
+      this.turned = false;    // the slide was swapped for another one with the same background
     }
 
     // Returns {cut, paint, action, target}. `paint` lists cells to copy from this video frame.
@@ -182,6 +183,8 @@
       this.sinceSave++;
       if (moved / N > 0.5 || swapped) {
         out.cut = true;
+        // A camera cut moves most of the picture. This moved little, yet the writing went: a new slide.
+        this.turned = moved / N <= 0.5;
         this.comp.fill(UNKNOWN);
         this.still.fill(0);
         this.votes.fill(0);
@@ -216,6 +219,7 @@
         return out;
       }
       if (cur && diff(cur.sig, this.comp) < SAME) {
+        this.turned = false;
         this.hidden = 0;
         // Same slide, but a little more of it has been uncovered since it was saved.
         let better = 0, worse = 0, filled = 0;
@@ -240,10 +244,10 @@
       } else {
         const kept = inkKept(cur.sig, this.comp);
         // Mostly intact writing may just be behind someone, so give them time to move.
-        if (kept > 0.5 && kept <= 0.9 && ++this.hidden < 15) return out;
+        if (!this.turned && kept > 0.5 && kept <= 0.9 && ++this.hidden < 15) return out;
         out.target = cur.id;
         // A slide change drops the old writing at once; wiping a board takes several ticks.
-        const sudden = Math.max(...this.losses) >= 0.4 * inkLost(cur.sig, cur.sig, this.comp);
+        const sudden = this.turned || Math.max(...this.losses) >= 0.4 * inkLost(cur.sig, cur.sig, this.comp);
         out.action = kept > 0.9 ? 'grew' : kept > 0.25 && !sudden ? 'erased' : 'new';
       }
       return out;
@@ -269,6 +273,7 @@
       this.hidden = 0;
       this.recoloured = 0;
       this.sinceSave = 0;
+      this.turned = false;
       return sig;
     }
   }
