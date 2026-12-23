@@ -2,7 +2,7 @@
 
 Upload `store/stillnotes-<version>.zip` (made by `node build.js`).
 
-**Name:** Stillnotes: notes from YouTube
+**Name:** Stillnotes: Video Lecture Notes to PDF
 **Category:** Education
 **Language:** English
 
