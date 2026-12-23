@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Stillnotes</title><link rel="stylesheet" href="panel.css"></head>
+<body>
+<header>
+  <strong>Stillnotes</strong>
+  <nav aria-label="Sections"><button id="tab-now" class="on">Video</button><button id="tab-lib">Library</button><button id="tab-more">Settings</button></nav>
+</header>
+<p id="status" role="status"></p>
+<section id="now">
+  <h1 id="title"></h1>
+  <button id="capture" class="primary"><span>Capture frame</span><kbd>Alt+Shift+S</kbd></button>
+  <label class="switch"><span><b>Auto-capture</b><small>Saves each new slide as you watch</small></span><input type="checkbox" id="auto" role="switch"></label>
+  <div id="tools">
+  <div class="row"><input id="notebook" list="notebooks" placeholder="Notebook" aria-label="Notebook"><datalist id="notebooks"></datalist><button id="save-cloud" data-cloud>Save to cloud</button></div>
+  <div class="row">
+    <select id="filter" aria-label="Filter by label"></select>
+    <details id="export"><summary>Export all</summary><div class="menu">
+      <button data-kind="pdf"><b>PDF</b><small>One frame per page</small></button>
+      <button data-kind="notion"><b>Notion</b><small>ZIP to import</small></button>
+      <button data-kind="obsidian"><b>Obsidian</b><small>ZIP with tags</small></button>
+      <button data-kind="markdown"><b>Markdown</b><small>Plain .md and images</small></button>
+    </div></details>
+  </div>
+  </div>
+  <div id="empty"><div class="ghost"></div><b>Your first frame goes here</b><p>Play a video and press Capture when something is worth keeping.</p></div>
+  <div id="frames"></div>
+</section>
+<section id="lib" hidden><button id="pull" data-cloud>Get my cloud notes</button><div id="videos"></div></section>
+<section id="more" hidden>
+  <label class="switch"><span><b>Ctrl+S captures too</b><small>⌘S on a Mac, only on YouTube</small></span><input type="checkbox" id="ctrlS" role="switch"></label>
+  <p class="hint">Change the main shortcut at chrome://extensions/shortcuts.</p>
+  <div data-cloud>
+    <form id="login">
+      <h1>Account</h1>
+      <input name="email" type="email" placeholder="Email" autocomplete="email" required>
+      <input name="password" type="password" placeholder="Password (8 or more characters)" minlength="8" autocomplete="current-password" required>
+      <div class="row"><button name="act" value="login" class="primary">Sign in</button><button name="act" value="signup">Create account</button></div>
+    </form>
+    <div id="account" hidden><p id="who"></p><div class="row"><button id="web">Plan and web library</button><button id="logout">Sign out</button></div></div>
+  </div>
+</section>
+<script src="config.js"></script>
+<script src="export.js"></script>
+<script src="panel.js"></script>
+</body>
+</html>

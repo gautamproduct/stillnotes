@@ -1,0 +1,64 @@
+<section class="hero"><div class="wrap">
+  <h1>Keep the part of the video you’ll need later.</h1>
+  <p class="lead">Stillnotes puts a notebook beside YouTube. Save a frame, write what it means, and leave with a study sheet instead of a watch history.</p>
+  <p class="cta"><a class="btn" href="stillnotes.zip" download>Download for Chrome</a><a class="text-link" href="#install">How to install</a></p>
+  <div class="demo" id="demo">
+    <div class="player">
+      <div class="screen"><svg viewBox="0 0 640 360" role="img" aria-label="Sample lecture slide" id="slide"></svg><div class="flash"></div></div>
+      <div class="bar"><button id="demo-play" aria-label="Pause the demo">❚❚</button><div class="track"><i></i></div><span id="demo-time">0:00</span><button id="demo-capture" class="snap">Capture</button></div>
+    </div>
+    <div class="side"><p class="side-title">How coffee extracts <span id="demo-count">0 frames</span></p><div id="demo-list" aria-live="polite"><p class="nudge">Press Capture. This demo works.</p></div></div>
+  </div>
+</div></section>
+
+<section class="wrap split" id="features">
+  <div><h2>Watch normally. The slides collect themselves.</h2>
+  <p>With auto-capture on, Stillnotes waits for each new slide or board to settle, then files it. A presenter pacing in front of the writing is left out, and a board that gets wiped is kept as it was.</p>
+  <p class="muted">It sees only what you play, and the work happens on your computer.</p></div>
+  <figure class="compare">
+    <svg viewBox="0 0 320 180" role="img" aria-label="Video frame with a presenter covering part of the board"><rect width="320" height="180" rx="10" fill="#17382c"/><g stroke="#eef3ea" stroke-width="4" stroke-linecap="round"><path d="M28 40h150M28 74h230M28 108h190M28 142h120"/></g><circle cx="196" cy="70" r="22" fill="#c98f63"/><path d="M152 180c0-54 14-80 44-80s44 26 44 80z" fill="#35507f"/></svg>
+    <svg viewBox="0 0 320 180" role="img" aria-label="Saved page with the whole board visible"><rect width="320" height="180" rx="10" fill="#17382c"/><g stroke="#eef3ea" stroke-width="4" stroke-linecap="round"><path d="M28 40h150M28 74h230M28 108h190M28 142h120"/></g></svg>
+    <figcaption><span>On screen</span><span>In your notes</span></figcaption>
+  </figure>
+</section>
+
+<section class="band"><div class="wrap split flip">
+  <div class="sorter" id="sorter">
+    <div class="pills" role="group" aria-label="Filter the sample notes"><button data-f="" aria-pressed="true">All</button><button data-f="key" aria-pressed="false">Key idea</button><button data-f="test" aria-pressed="false">On the test</button><button data-f="again" aria-pressed="false">Watch again</button></div>
+    <ul><li data-l="key"><b>1:12</b> Finer grind, more surface, faster extraction.</li><li data-l="test"><b>3:40</b> Sour means under-extracted. Bitter means over.</li><li data-l="again"><b>5:05</b> Why does the first pour need a pause?</li><li data-l="key"><b>7:28</b> Change one variable at a time.</li></ul>
+  </div>
+  <div><h2>Revise the hard parts, skip the rest.</h2>
+  <p>Give a frame one of four labels while you watch. Before an exam, filter to what you marked and ignore everything you already know.</p>
+  <p>Every timestamp is a way back. Click it and the video returns to that second, from the panel or from the exported file.</p></div>
+</div></section>
+
+<section class="wrap" id="export">
+  <h2>Take it wherever you study.</h2>
+  <dl class="formats">
+    <div><dt>PDF</dt><dd>A page for each frame, with your note below and a link to the moment. Hindi, Greek and maths symbols print properly.</dd></div>
+    <div><dt>Notion</dt><dd>A ZIP that Notion’s importer turns into a page, pictures included.</dd></div>
+    <div><dt>Obsidian</dt><dd>A folder for your vault. Labels become tags you can search.</dd></div>
+    <div><dt>Markdown</dt><dd>One readable text file and its images, for any other app.</dd></div>
+  </dl>
+</section>
+
+<section class="wrap" id="pricing" data-cloud hidden>
+  <h2>Pay when it becomes a habit.</h2>
+  <div class="plans">
+    <div><h3>Free</h3><p class="price">₹0</p><p>Unlimited captures, notes and auto-capture. Five exports a month and up to 10 frames per PDF, with a small footer credit.</p><a class="text-link" href="stillnotes.zip" download>Download</a></div>
+    <div class="pro"><h3>Pro</h3><p class="price">₹99 <small>a month, or ₹499 a year</small></p><p>Unlimited exports, 100 frames per PDF, no footer credit, a private cloud library and share links.</p><a class="btn" href="account.html">Get Pro</a></div>
+  </div>
+</section>
+
+<section class="band" id="install"><div class="wrap split">
+  <div><h2>Set up in about a minute.</h2><p>Built for desktop Chrome 116 or later. Other Chromium browsers with a side panel may work too.</p><a class="btn" href="stillnotes.zip" download>Download for Chrome</a></div>
+  <ol class="steps"><li>Unzip the download.</li><li>Open <code>chrome://extensions</code> and turn on Developer mode.</li><li>Choose <b>Load unpacked</b> and pick the <code>stillnotes</code> folder.</li><li>Open a YouTube video and click the Stillnotes icon.</li></ol>
+</div></section>
+
+<section class="wrap faq"><h2>Before you ask</h2>
+  <details><summary>Where are my notes kept?</summary><p>In your browser, on your computer. Removing the extension deletes them, so export what you want to keep.</p></details>
+  <details><summary>Can I use my own shortcut?</summary><p>Yes. Set it at <code>chrome://extensions/shortcuts</code>, or switch on Ctrl+S in the panel’s settings.</p></details>
+  <details><summary>Will auto-capture work on every video?</summary><p>It suits slides, boards and screen recordings. Film clips and talking heads rarely hold still, so capture those by hand. It is off for Shorts.</p></details>
+  <details data-cloud hidden><summary>Do I need an account?</summary><p>Only to export or to use the cloud library.</p></details>
+</section>
+<script src="demo.js" defer></script>

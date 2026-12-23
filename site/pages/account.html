@@ -1,0 +1,17 @@
+<div class="wrap prose page">
+<h1>Your account</h1>
+<p data-local>Accounts are not switched on for this site. The extension works fully without one.</p>
+<p id="status" role="status"></p>
+<form id="login" hidden>
+  <input name="email" type="email" placeholder="Email" autocomplete="email" required>
+  <input name="password" type="password" placeholder="Password (8 or more characters)" minlength="8" autocomplete="current-password" required>
+  <button class="btn" value="login">Sign in</button><button value="signup">Create account</button>
+</form>
+<div id="in" hidden>
+  <p id="who"></p>
+  <p><span id="buy"><button class="btn" id="monthly">Pro monthly</button><button id="yearly">Pro yearly</button></span> <button id="cancel">Cancel subscription</button> <button id="logout">Sign out</button> <button id="erase">Delete account</button></p>
+  <h2>Cloud library</h2><div id="docs"></div>
+</div>
+<div id="view"></div>
+</div>
+<script src="account.js" defer></script>

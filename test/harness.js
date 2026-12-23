@@ -1,0 +1,45 @@
+// node test/harness.js, then open http://localhost:8790/watch?v=test123
+// Runs the real extension files against a simulated lecture, with a small stand-in for Chrome's APIs.
+const http = require('http'), fs = require('fs'), path = require('path');
+const root = path.join(__dirname, '..');
+const read = (f) => fs.readFileSync(path.join(root, f));
+const page = `<!doctype html><title>Water cycle lecture - YouTube</title><style>body{margin:0;display:flex;font:14px system-ui}iframe{width:400px;height:100vh;border:0}video{width:640px}</style>
+<div><video muted></video><div class="ytp-right-controls" style="background:#222;height:40px"></div><p id="phase"></p></div><iframe id="panel"></iframe><iframe id="bg" hidden></iframe>
+<script>
+const data = {}, changed = [], toBg = [], toTab = [], copy = (x) => x === undefined ? x : JSON.parse(JSON.stringify(x));
+const ev = (list) => ({ addListener: (f) => list.push(f) });
+const deliver = (list, msg) => new Promise((ok) => list.forEach((f) => f(copy(msg), {}, (r) => ok(copy(r)))));
+const make = (inbox) => ({
+  runtime: { id: 'x', onMessage: ev(inbox), onInstalled: ev([]), sendMessage: (m) => deliver(toBg, m) },
+  storage: { onChanged: ev(changed), local: {
+    get: async (k) => copy(k === null ? data : Object.fromEntries([].concat(k).filter((x) => x in data).map((x) => [x, data[x]]))),
+    set: async (o) => { Object.assign(data, copy(o)); const c = Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { newValue: v }])); changed.forEach((f) => f(c)); },
+    remove: async (k) => { const c = {}; for (const x of [].concat(k)) { delete data[x]; c[x] = {}; } changed.forEach((f) => f(c)); } } },
+  tabs: { query: async () => [{ id: 1, url: 'https://www.youtube.com/watch?v=test123' }], sendMessage: (_i, m) => deliver(toTab, m), create: (o) => (window.opened = o.url), onActivated: ev([]), onUpdated: ev([]) },
+  commands: { onCommand: ev([]) }, scripting: {} });
+window.stubs = { bg: make(toBg), panel: make([]) };
+window.chrome = make(toTab);
+window.data = data;
+const c = document.createElement('canvas'); c.width = 1280; c.height = 720; const x = c.getContext('2d');
+let t = 0;
+function draw() {
+  t += 0.1; const s = t % 60;
+  x.fillStyle = '#14302a'; x.fillRect(0, 0, 1280, 720); x.fillStyle = '#fff'; x.font = '60px system-ui';
+  if (s < 30) { x.fillText('Water cycle: evaporation', 60, 120); if (s > 10) x.fillText('Condensation makes clouds', 60, 330); x.fillStyle = '#c96'; x.fillRect(700 + 300 * Math.sin(t * 1.5), 160, 170, 560); }
+  else { x.fillText('Rainfall by month', 500, 560); x.fillRect(80, 200, 300, 200); }
+  document.getElementById('phase').textContent = s.toFixed(1);
+}
+setInterval(draw, 100); draw();
+const v = document.querySelector('video'); v.srcObject = c.captureStream(10); v.play();
+document.getElementById('bg').src = '/bg'; document.getElementById('panel').src = '/ext/panel.html';
+</script><script src="/ext/detect.js"></script><script src="/ext/content.js"></script>`;
+http.createServer((req, res) => {
+  const p = new URL(req.url, 'http://x').pathname;
+  const send = (type, body) => res.writeHead(200, { 'content-type': type, 'cache-control': 'no-store' }).end(body);
+  if (p === '/watch') return send('text/html', page);
+  if (p === '/bg') return send('text/html', '<script>window.chrome=parent.stubs.bg</script><script src="/ext/background.js"></script>');
+  if (p === '/ext/panel.html') return send('text/html', String(read('extension/panel.html')).replace('<head>', '<head><script>window.chrome=parent.stubs.panel</script>'));
+  if (p === '/ext/config.js' && process.env.API_URL) return send('text/javascript', `globalThis.STILLNOTES={API_URL:'${process.env.API_URL}',SITE_URL:'${process.env.API_URL}'}`);
+  if (/^\/ext\/[\w.]+$/.test(p) && fs.existsSync(path.join(root, 'extension', p.slice(5)))) return send(p.endsWith('.css') ? 'text/css' : 'text/javascript', read('extension/' + p.slice(5)));
+  res.writeHead(404).end();
+}).listen(process.env.PORT || 8790);
