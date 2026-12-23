@@ -15,8 +15,8 @@ Stillnotes is a side panel for people who learn from YouTube.
 Press Alt+Shift+S, or the Capture button, and the frame on screen is saved while the video keeps playing. Write a note under it. Carry on watching.
 
 What it does:
-• Capture: one key or one click, on regular videos and Shorts. Ads are skipped.
-• Auto-capture: turn it on and each new slide or board is saved once it settles. A lecturer walking in front of the board is left out, and a board that gets wiped is kept as it was.
+• Capture: one key or one click. Ads are skipped.
+• Auto-capture: turn it on and each new slide or board is saved once it settles.
 • Notes and labels: write under every frame. Mark it Key idea, On the test, Watch again or Got it, then filter.
 • Timestamps: click a frame to jump the video back to that second.
 • Export: PDF, Notion, Obsidian or Markdown, with links back to each moment.

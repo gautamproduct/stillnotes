@@ -4,11 +4,11 @@
 const fs = require('fs'), os = require('os'), path = require('path'), { execFileSync } = require('child_process');
 const { launch, sleep } = require('../test/cdp');
 const root = path.join(__dirname, '..'), ext = path.join(root, 'extension'), tall = process.argv[2] === 'tall';
-const VIDEO = 'd5ueIM3of5s', V = "document.querySelector('#movie_player video')", K = 1.5;
+const VIDEO = 'cF6tyj3knzk', V = "document.querySelector('#movie_player video')", K = 2;
 const page = {}, side = {}, player = {}; // the page and the panel keep the sizes Chrome gives them
 const work = fs.mkdtempSync(path.join(os.tmpdir(), 'film-')), now = () => Date.now() / 1000, t0 = now(), log = (...a) => console.log((now() - t0).toFixed(0) + 's', ...a);
-const START = 145; // seconds into the lecture. One short play, about 40 s, covers this slide and the next.
-const NOTES = [['Longitudinal fissure splits left and right.', 'key'], ['Lobes: frontal, parietal, temporal, occipital.', 'test']];
+const START = 61, SECOND = 81.5; // seconds into the lesson: one short play, about 40 s, passes both pictures
+const NOTES = [['Stars make light. Planets reflect it.', 'key'], ['The Moon orbits the Earth.', 'test']];
 
 (async () => {
   const b = await launch(tall ? 9442 : 9441, [`--load-extension=${ext}`, `--disable-extensions-except=${ext}`, '--hide-scrollbars', `--window-size=1306,${tall ? 591 : 855}`]);
@@ -34,10 +34,7 @@ const NOTES = [['Longitudinal fissure splits left and right.', 'key'], ['Lobes: 
       await t.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'light' }] });
     }
 
-    // Notes the moment each new slide appears, so the wait before it can be cut.
     if (!await yt.until(`${V}.readyState >= 3 && ${V}.currentTime > ${START}`, 25000)) throw new Error('the lecture did not start');
-    await yt.ev(`(() => { const v = ${V}, x = new OffscreenCanvas(64, 48).getContext('2d', { willReadFrequently: true }), grab = () => { x.drawImage(v, 0, 0, 64, 48); return x.getImageData(0, 0, 64, 48).data; };
-      let a = grab(); window.changes = []; setInterval(() => { const z = grab(); let n = 0; for (let i = 0; i < z.length; i += 4) if (Math.abs(z[i] - a[i]) > 30) n++; if (n > 90) { changes.push(Date.now() / 1000); a = z; } }, 80); })()`);
     log('lecture playing');
     await yt.ev('scrollTo(0, 0); 1'); await sleep(1500); // YouTube resizes the player once the panel has slid in
     [side.w, side.h] = await panel.ev('[innerWidth, innerHeight]'); [page.w, page.h] = await yt.ev('[innerWidth, innerHeight]');
@@ -69,27 +66,24 @@ const NOTES = [['Longitudinal fissure splits left and right.', 'key'], ['Lobes: 
       const ws = new WebSocket(t.webSocketDebuggerUrl), frames = []; await new Promise((r) => (ws.onopen = r)); let n = 0;
       const send = (method, params = {}) => ws.send(JSON.stringify({ id: ++n, method, params }));
       ws.onmessage = (m) => { const d = JSON.parse(m.data); if (d.method !== 'Page.screencastFrame') return; const f = path.join(work, name + String(frames.length).padStart(5, '0') + '.jpg'); fs.writeFileSync(f, Buffer.from(d.params.data, 'base64')); frames.push([f, d.params.metadata.timestamp]); send('Page.screencastFrameAck', { sessionId: d.params.sessionId }); };
-      send('Page.startScreencast', { format: 'jpeg', quality: 92, maxWidth: 2000, maxHeight: 2000 });
+      send('Page.startScreencast', { format: 'jpeg', quality: 95, maxWidth: 2600, maxHeight: 2600 });
       return { frames, stop: () => send('Page.stopScreencast') };
     };
     const says = [], cuts = [], say = (n, text) => says.push({ n, text, at: now() });
-    const nextSlide = async (n, text) => {
-      const from = now(); if (!await yt.until(`changes.length >= ${n}`, 80000)) throw new Error('no new slide, lecture at ' + await yt.ev(`${V}.currentTime + ' ready ' + ${V}.readyState`));
-      const at = (await yt.ev('changes'))[n - 1]; log('slide', n + 1);
-      if (at - 1.4 > from) cuts.push([from, at - 1.4]);
-      says.push({ n: 1, text, at: Math.max(from, at - 1.4) });
-    };
     const cards = (n) => panel.until(`document.querySelectorAll('.card').length >= ${n}`, 20000);
     await move(560, 330); await yt.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 890, y: 700 }); await sleep(300);
     const A = await cast(target, 'a'), B = await cast(pt, 'b'); await sleep(700);
-    const start = now(); say(1, 'Play a lecture on YouTube.'); await sleep(1700);
-    say(1, 'Turn on Auto. Slides save themselves.'); await click("document.getElementById('auto')");
-    if (!await cards(1)) throw new Error('first slide was not saved'); await sleep(900);
-    say(2, 'Type a note under the slide.'); await write(0, ...NOTES[0]); await sleep(600);
-    await nextSlide(1, 'New slide? Saved by itself.');
-    if (!await cards(2)) throw new Error('second slide was not saved'); await sleep(900);
-    say(2, 'Label what’s on the test.'); await write(1, ...NOTES[1]); await sleep(500);
-    say(3, 'Export everything as one PDF.'); await click("document.querySelector('#export summary')"); await sleep(600);
+    const capture = "document.getElementById('capture')", clock = () => yt.ev(`${V}.currentTime`);
+    const start = now(); say(1, 'Watch any lesson on YouTube.'); await sleep(1700);
+    say(1, 'Click Capture to save the picture.'); await click(capture);
+    if (!await cards(1)) throw new Error('first picture was not saved'); await sleep(1100);
+    say(2, 'Type a note under it.'); await write(0, ...NOTES[0]); await sleep(700);
+    const from = now(), left = SECOND - 1.2 - await clock();
+    if (left > 0) { await sleep(left * 1000); cuts.push([from, now()]); }
+    say(1, 'Capture again when you like.'); await sleep(500); await click(capture);
+    if (!await cards(2)) throw new Error('second picture was not saved'); await sleep(900);
+    say(2, 'Mark what’s on the test.'); await write(1, ...NOTES[1]); await sleep(600);
+    say(3, 'Export it all as one PDF.'); await click("document.querySelector('#export summary')"); await sleep(600);
     await click("document.querySelector('[data-kind=pdf]')");
     if (!await panel.until('pdfs.length', 15000)) throw new Error('no PDF'); await sleep(900);
     const end = now(); A.stop(); B.stop(); await sleep(300);
@@ -119,9 +113,9 @@ const NOTES = [['Longitudinal fissure splits left and right.', 'key'], ['Lobes: 
     says.forEach((s, i) => { g += `[c${i}][${i + 2}:v]overlay=0:${tall ? px(viewH) : px(OH - ch)}:enable='between(t,${T(s.at)},${T(says[i + 1]?.at ?? end + 1)})'[c${i + 1}];`; });
     g += `[c${says.length}]select='not(${cuts.map(([p, q]) => `between(t,${T(p)},${T(q)})`).join('+')})',setpts=N/24/TB,fps=24,format=yuv420p,settb=1/24[m];[${says.length + 2}:v]fps=24,scale=${px(OW)}:${px(OH)},setsar=1,format=yuv420p,settb=1/24[e];`;
     const kept = len - cuts.reduce((n, [p, q]) => n + q - p, 0);
-    g += `[m][e]xfade=transition=fade:duration=0.4:offset=${(kept - 0.6).toFixed(2)},scale=${tall ? 720 : 1600}:-2:flags=lanczos[v]`;
+    g += `[m][e]xfade=transition=fade:duration=0.4:offset=${(kept - 0.6).toFixed(2)},scale=${tall ? 1080 : 1920}:-2:flags=lanczos[v]`;
     const name = tall ? 'demo-phone' : 'demo', file = path.join(root, 'site/img', name + '.mp4');
-    const args = ['-nostdin', '-y', '-loglevel', 'error', ...inputs, '-filter_complex', g, '-map', '[v]', '-c:v', 'libx264', '-preset', 'slow', '-crf', '25', '-movflags', '+faststart', '-an', file];
+    const args = ['-nostdin', '-y', '-loglevel', 'error', ...inputs, '-filter_complex', g, '-map', '[v]', '-c:v', 'libx264', '-preset', 'slow', '-crf', '22', '-movflags', '+faststart', '-an', file];
     fs.writeFileSync(path.join(work, 'edit.json'), JSON.stringify(args)); log('editing in', work);
     execFileSync('ffmpeg', args, { stdio: ['ignore', 'inherit', 'inherit'], timeout: 60000 });
     if (!tall) fs.writeFileSync(path.join(root, 'site/img/pdf-page.jpg'), pages[1]);
