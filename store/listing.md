@@ -26,8 +26,8 @@ Your frames and notes are stored in your browser, on your computer. There is no 
 
 Stillnotes is independent and is not affiliated with YouTube or Google.
 
-**Privacy policy URL:** https://gautamproduct.github.io/stillnotes/privacy.html
-**Homepage URL:** https://gautamproduct.github.io/stillnotes/
+**Privacy policy URL:** https://kumargautam.com/stillnotes/privacy.html
+**Homepage URL:** https://kumargautam.com/stillnotes/
 
 ## Privacy practices tab
 

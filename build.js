@@ -44,6 +44,7 @@ for (const [file, [title, description, robots]] of Object.entries(pages)) {
     if (faq.length) data.push(ld({ '@type': 'FAQPage', mainEntity: faq }));
   }
   if (guide) data.push(ld({ '@type': 'Article', headline: guide.name, description, dateModified: today, author: { '@type': 'Organization', name: 'Stillnotes' }, publisher: { '@type': 'Organization', name: 'Stillnotes', ...(url && { logo: { '@type': 'ImageObject', url: url + '/icon.png' } }) }, ...(url && { mainEntityOfPage: canonical, image: url + '/img/board-person.jpg' }) }));
+  if (!robots && !data.length) data.push(ld({ '@type': 'WebPage', name: title, description, ...(url && { url: canonical }) }));
   if (url && file.startsWith('guides/')) data.push(ld({ '@type': 'BreadcrumbList', itemListElement: [['Stillnotes', url + '/'], ['Guides', url + '/guides/'], ...(guide ? [[guide.name, canonical]] : [])].map(([name, item], i) => ({ '@type': 'ListItem', position: i + 1, name, item })) }));
   fs.writeFileSync(at('public', file), `<!doctype html>
 <html lang="en">

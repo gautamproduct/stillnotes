@@ -1,30 +1,17 @@
 <section class="hero wrap">
-  <h1>The night before the exam, your notes are already done.</h1>
-  <p class="lead">Stillnotes saves every slide from a YouTube lecture while you watch, even with the lecturer in the way. Add a line under each and leave with one clean PDF.</p>
-  <p class="cta"><a class="btn big" href="stillnotes.zip" download>Download free for Chrome</a><a class="text-link" href="#demo">Watch it work ↓</a></p>
+  <h1>Turn YouTube lectures into PDF notes.</h1>
+  <p class="lead">Stillnotes is a free Chrome extension. It saves each slide while you watch, you type notes underneath, and it all comes out as one PDF.</p>
+  <p class="cta"><a class="btn big" href="stillnotes.zip" download>Download free for Chrome</a><a class="text-link" href="#how">How it works ↓</a></p>
   <ul class="trust"><li>Free</li><li data-local>No sign-up</li><li>Notes stay on your computer</li><li>Open source</li></ul>
 </section>
 
-<section class="stage"><div class="browser" id="demo">
-  <div class="chrome" aria-hidden="true"><i></i><i></i><i></i><span class="url">youtube.com/watch</span><img src="icon.png" alt=""></div>
-  <div class="work">
-    <div class="watch">
-      <div class="video"><img class="on" src="img/hall.jpg" alt="Lecture hall with a slide about why bridges sway" width="1280" height="720"><img src="img/board-person.jpg" alt="Lecturer drawing a resonance curve on a chalkboard" width="1280" height="720"><img src="img/damping.jpg" alt="Chalkboard explaining damping" width="1280" height="720"><div class="flash"></div><div id="demo-toast" role="status"></div>
-        <div class="controls"><div class="track"><i></i></div><button id="demo-play" aria-label="Pause the demo">❚❚</button><span id="demo-time">2:08</span></div></div>
-      <p class="vt">Why bridges sway: resonance and damping</p><p class="vs">Structures 101, lecture 6</p>
-    </div>
-    <aside class="side" aria-label="Stillnotes panel demo">
-      <header><b>Why bridges sway</b><span id="demo-count">1 frame</span></header>
-      <div id="demo-list" aria-live="polite"><div class="mini"><div class="shot"><img src="img/hall.jpg" alt=""><i>2:08</i></div><p contenteditable="plaintext-only" role="textbox" aria-label="Note">Deck hangs from the cable, so it’s free to swing. Stiffness matters more than weight?</p><em>Key idea</em></div></div>
-      <footer><button id="demo-capture">Capture</button><span class="auto"><u></u>Auto</span></footer>
-    </aside>
-  </div>
-</div><p class="try">Auto is on, so slides file themselves. Press Capture too, or click a note and type.</p></section>
+<section class="stage" id="demo"><div class="film"><video autoplay muted loop playsinline controls preload="metadata" poster="img/demo.jpg" aria-label="Screen recording: Stillnotes saves three slides from a lecture, notes are typed under them, and they are exported as a PDF"><source src="img/demo-phone.mp4" type="video/mp4" media="(max-width:620px)"><source src="img/demo.mp4" type="video/mp4"></video></div>
+<p class="try">Recorded with the real Stillnotes panel and a sample lecture.</p></section>
 
-<section class="wrap gains">
-  <div><h3>Stop pausing</h3><p>One key saves the frame and the video keeps playing.</p></div>
-  <div><h3>Stop screenshotting</h3><p>Frames land in order with their timestamps, not in a desktop folder.</p></div>
-  <div><h3>Stop rewatching</h3><p>Click any frame and the video jumps back to that second.</p></div>
+<section class="wrap gains" id="how">
+  <div><b>1</b><h2>Play the lecture</h2><p>Open any video on YouTube. Stillnotes sits beside it. Turn on Auto and each new slide or board is saved for you, or press Capture yourself.</p></div>
+  <div><b>2</b><h2>Add your notes</h2><p>Type a line under each slide and label it. Click a slide to jump the video back to that second.</p></div>
+  <div><b>3</b><h2>Export</h2><p>Get one PDF with every slide and note in order. Or send it to Notion, Obsidian or Markdown.</p></div>
 </section>
 
 <section class="wrap" id="features">
@@ -34,7 +21,7 @@
 </section>
 
 <section class="tint"><div class="wrap split">
-  <div class="paper"><div class="sheet back"></div><div class="sheet"><small>Why bridges sway: resonance and damping</small><img src="img/board.jpg" alt="Exported page with a chalkboard frame" loading="lazy"><p><a href="#export">▶ 5:41</a> <b>On the test</b></p><p>Small pushes at the bridge’s own rhythm add up. Same as pushing a swing: timing beats force.</p><p>Natural frequency goes up with stiffness, down with mass.</p></div></div>
+  <div class="paper"><div class="sheet back"></div><img class="sheet real" src="img/pdf-page.jpg" width="1240" height="1754" alt="A page from an exported PDF: the saved chalkboard, a 5:44 timestamp link, the label On the test, and a typed note" loading="lazy"></div>
   <div id="export"><h2>One clean PDF, not a folder of screenshots.</h2>
     <dl><dt>PDF</dt><dd>One frame per page, your note underneath, and a link back to that second. Hindi and maths symbols included.</dd><dt>Notion</dt><dd>A ZIP that imports with its pictures in place.</dd><dt>Obsidian</dt><dd>A folder for your vault, with labels as tags.</dd><dt>Markdown</dt><dd>A plain text file and its images.</dd></dl></div>
 </div></section>

@@ -23,6 +23,7 @@ window.data = data;
 const c = document.createElement('canvas'); c.width = 1280; c.height = 720; const x = c.getContext('2d');
 let t = 0; const pics = ['board', 'damping'].map((n) => Object.assign(new Image(), { src: '/img/' + n + '.jpg' }));
 function draw() {
+  if (window.scene) return window.scene(x); // tools/reel.js films its own lecture
   t += 0.1; const s = t % 60;
   const pic = pics[s < 30 ? 0 : 1]; if (pic.complete) x.drawImage(pic, 0, 0, 1280, 720);
   if (s < 30 && !location.search.includes('shot')) { x.fillStyle = '#35425a'; x.beginPath(); x.ellipse(760 + 330 * Math.sin(t * 0.9), 560, 100, 300, 0, 0, 7); x.fill(); }

@@ -64,6 +64,31 @@ for (let t = 0; t < 40; t++) {
   if (r.action) stood.saved(r.action, 's');
 }
 assert(!stood.current.sig.some((v, i) => man(i) && v === 120), 'person painted out of the saved page');
+// A lecturer who stands still long enough to be saved, then walks off, must be replaced by the clean board.
+// Coming back and standing still again must not spoil it. Real people also sway a little.
+for (const sway of [0, 0.6, 1.5]) {
+  const b = new Board(), g0 = photo('board'), log = [];
+  const inside = (i, cx) => { const x = i % W - cx, y = (i / W) | 0; return (x / 5.5) ** 2 + ((y - 19) / 7) ** 2 < 1 ? 2 : y > 28 && Math.abs(x) < 13 ? 1 : 0; };
+  let tick = 0;
+  const show = (at) => {
+    const cx = at + sway * Math.sin(tick++ * 1.9);
+    const r = b.tick(g0.map((v, i) => [v, 72, 24][inside(i, cx)]), blank(121).map((v, i) => [v, 111, 130][inside(i, cx)]));
+    if (r.action) { log.push(r.action); b.saved(r.action, 's'); }
+  };
+  for (let t = 0; t < 7; t++) show(70);
+  assert.deepEqual(log, ['new']);
+  for (let t = 0; t < 20; t++) show(70 + t * 5);
+  const bad = () => b.current.sig.filter((v, i) => v !== 255 && Math.abs(v - g0[i]) > 28).length;
+  assert(bad() <= 10, `lecturer still in ${bad()} cells of the saved page: ${log}`);
+  for (let t = 0; t < 8; t++) show(110 - t * 5);
+  for (let t = 0; t < 30; t++) show(70);
+  assert(bad() <= 10 && !log.includes('erased') && log.filter((x) => x === 'new').length === 1, `standing lecturer spoiled the page: ${bad()} ${log}`);
+}
+// A picture that is taken off a slide in one go is not a person leaving.
+{
+  const pic = box(ABC, 55, 10, 30, 30, 120), { log } = play([hold(pic, 10), hold(ABC, 6)]);
+  assert(!log.includes('refine'), 'picture removed from slide: ' + log);
+}
 let seed = 1;
 const noise = () => blank().map(() => ((seed = (seed * 48271) % 2147483647) >> 8) & 127);
 assert.deepEqual(play([[noise, 20]]).log, [], 'moving footage is ignored');

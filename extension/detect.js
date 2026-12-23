@@ -73,15 +73,61 @@
   }
 
   // Writing in `saved` that `next` no longer has. Lost cells that also changed colour were
-  // someone standing there when the page was saved, not writing, so they don't count.
+  // someone standing there when the page was saved, not writing, so they don't count. Nor do cells
+  // beside a patch that was still moving at the time, which is the rest of that person.
   function writingGone(saved, savedTint, next, nextTint) {
     const ink = inkOf(saved);
     let n = 0;
     for (let i = 0; i < N; i++) {
       if (!ink[i] || next[i] === UNKNOWN || Math.abs(saved[i] - next[i]) <= ink[i] / 2) continue;
-      if (!savedTint || Math.abs(savedTint[i] - nextTint[i]) <= 6) n++;
+      if (savedTint && Math.abs(savedTint[i] - nextTint[i]) > 6) continue;
+      const cx = i % W, cy = (i / W) | 0;
+      let moving = 0;
+      for (let y = Math.max(0, cy - 3); y <= Math.min(H - 1, cy + 3); y++)
+        for (let x = Math.max(0, cx - 3); x <= Math.min(W - 1, cx + 3); x++) if (saved[y * W + x] === UNKNOWN) moving++;
+      if (moving < 4) n++;
     }
     return n;
+  }
+
+  // Did a person step out of (or into) the picture between the saved page and now? People are solid
+  // shapes that leave bit by bit. Writing is thin, and slides swap pictures all at once.
+  // Returns 'left', 'arrived' or null.
+  function someone(cur, comp, compTint, still) {
+    if (!cur.tint) return null;
+    const R = 4, sum = new Uint32Array((W + 1) * (H + 1)), changed = new Uint8Array(N), area = new Uint8Array(N);
+    for (let y = 0; y < H; y++) for (let x = 0, row = 0; x < W; x++) {
+      const i = y * W + x;
+      // A cell that never settled before the save shows whoever was moving there.
+      changed[i] = comp[i] !== UNKNOWN && (cur.sig[i] === UNKNOWN || Math.abs(cur.sig[i] - comp[i]) > 12 || Math.abs(cur.tint[i] - compTint[i]) > 4) ? 1 : 0;
+      row += changed[i];
+      sum[(y + 1) * (W + 1) + x + 1] = sum[y * (W + 1) + x + 1] + row;
+    }
+    const box = (x0, y0, x1, y1) => sum[y1 * (W + 1) + x1] - sum[y0 * (W + 1) + x1] - sum[y1 * (W + 1) + x0] + sum[y0 * (W + 1) + x0];
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const x0 = Math.max(0, x - R), x1 = Math.min(W, x + R + 1), y0 = Math.max(0, y - R), y1 = Math.min(H, y + R + 1);
+      if (box(x0, y0, x1, y1) < 0.75 * (x1 - x0) * (y1 - y0)) continue;
+      for (let b = Math.max(0, y - 6); b < Math.min(H, y + 7); b++) for (let a = Math.max(0, x - 6); a < Math.min(W, x + 7); a++) area[b * W + a] = 1;
+    }
+    const when = [], ringG = [], ringT = [];
+    let rest = 0;
+    for (let i = 0; i < N; i++) {
+      if (area[i]) { if (changed[i]) when.push(still[i]); continue; }
+      if (cur.sig[i] !== UNKNOWN && comp[i] !== UNKNOWN && Math.abs(cur.sig[i] - comp[i]) > 28) rest++;
+      const x = i % W;
+      if (comp[i] !== UNKNOWN && ((x > 2 && area[i - 3]) || (x < W - 3 && area[i + 3]) || (i >= 3 * W && area[i - 3 * W]) || (i < N - 3 * W && area[i + 3 * W]))) { ringG.push(comp[i]); ringT.push(compTint[i]); }
+    }
+    if (when.length < 60 || ringG.length < 10 || rest / N >= SAME) return null;
+    const mid = (a, q = 0.5) => a.sort((m, n) => m - n)[Math.floor((a.length - 1) * q)];
+    if (mid(when, 0.9) - mid(when, 0.1) < 3) return null;
+    // Whichever version looks more like the board around it is the one without the person.
+    const g = mid(ringG), t = mid(ringT);
+    let was = 0, is = 0;
+    for (let i = 0; i < N; i++) if (area[i] && changed[i]) {
+      if (cur.sig[i] === UNKNOWN || Math.abs(cur.sig[i] - g) > 14 || Math.abs(cur.tint[i] - t) > 4) was++;
+      if (Math.abs(comp[i] - g) > 14 || Math.abs(compTint[i] - t) > 4) is++;
+    }
+    return was > 1.3 * is ? 'left' : is > 1.3 * was ? 'arrived' : null;
   }
 
   const NO_TINT = new Uint8Array(N);
@@ -163,14 +209,22 @@
       if (known / N < 0.6 || fresh / N > 0.005) return out;
 
       const cur = this.current;
+      const who = cur && someone(cur, this.comp, this.compTint, this.still);
+      if (who === 'arrived') return out; // the saved page is the better one
+      if (who === 'left') {
+        if (this.sinceSave >= 4) { out.action = 'refine'; out.target = cur.id; }
+        return out;
+      }
       if (cur && diff(cur.sig, this.comp) < SAME) {
         this.hidden = 0;
         // Same slide, but a little more of it has been uncovered since it was saved.
-        let better = 0, worse = 0;
+        let better = 0, worse = 0, filled = 0;
         for (let i = 0; i < N; i++) if (this.comp[i] === UNKNOWN && cur.sig[i] !== UNKNOWN) worse++;
+        for (let i = 0; i < N; i++) if (this.comp[i] !== UNKNOWN && cur.sig[i] === UNKNOWN) filled++;
         for (let i = 0; i < N; i++) if (this.comp[i] !== UNKNOWN && (cur.sig[i] === UNKNOWN || Math.abs(cur.sig[i] - this.comp[i]) > 6)) better++;
         // Never while writing is disappearing, or a half-wiped board would replace the full one.
-        if ((better >= 4 || this.recoloured >= 4) && this.sinceSave >= 6 && !worse && !writingGone(cur.sig, cur.tint, this.comp, this.compTint)) { out.action = 'refine'; out.target = cur.id; }
+        // A few lost cells are fine when far more is uncovered: wiping never uncovers anything.
+        if ((better >= 4 || this.recoloured >= 4) && this.sinceSave >= 6 && !worse && writingGone(cur.sig, cur.tint, this.comp, this.compTint) <= filled / 3) { out.action = 'refine'; out.target = cur.id; }
         return out;
       }
       const seen = this.history.find((h) => h !== cur && diff(h.sig, this.comp) < SAME);
