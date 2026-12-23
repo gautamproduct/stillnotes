@@ -16,7 +16,7 @@ const save = (name, dataUrl) => fs.writeFileSync(path.join(out, name), Buffer.fr
   const a = await launch(9340), web = await a.attach((await a.list()).find((t) => t.type === 'page'));
   await web.send('Page.setDownloadBehavior', { behavior: 'allow', downloadPath: work });
   await web.goto(site);
-  const cta = await web.until("document.querySelector('.hero a[download]')?.textContent.trim()");
+  const cta = await web.until("document.readyState === 'complete' && document.querySelector('.hero a[download]')?.textContent.trim()");
   check('website shows a download button', cta, cta);
   await web.ev("document.querySelector('.hero a[download]').click(); 1");
   const zip = path.join(work, 'stillnotes.zip');
