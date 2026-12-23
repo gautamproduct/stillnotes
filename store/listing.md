@@ -37,7 +37,7 @@ Stillnotes is independent and is not affiliated with YouTube or Google.
 - storage: saves the user's captured frames, notes, labels and settings in the browser.
 - unlimitedStorage: captured frames are images, and a long lecture can exceed the default storage quota.
 - sidePanel: the notes panel opens beside the video.
-- scripting: adds the capture script to YouTube tabs that were already open when the extension was installed.
+- scripting: adds the capture script to YouTube tabs that were already open when the extension was installed. On live streams it also reads the player's current time, so timestamps are correct.
 - Host permission (youtube.com): reads the video picture and page title on YouTube so that frames can be captured. It runs on no other site.
 
 **Remote code:** No. All code is in the package.
