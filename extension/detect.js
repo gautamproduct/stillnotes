@@ -72,6 +72,18 @@
     return n;
   }
 
+  // Writing in `saved` that `next` no longer has. Lost cells that also changed colour were
+  // someone standing there when the page was saved, not writing, so they don't count.
+  function writingGone(saved, savedTint, next, nextTint) {
+    const ink = inkOf(saved);
+    let n = 0;
+    for (let i = 0; i < N; i++) {
+      if (!ink[i] || next[i] === UNKNOWN || Math.abs(saved[i] - next[i]) <= ink[i] / 2) continue;
+      if (!savedTint || Math.abs(savedTint[i] - nextTint[i]) <= 6) n++;
+    }
+    return n;
+  }
+
   const NO_TINT = new Uint8Array(N);
 
   class Board {
@@ -109,11 +121,20 @@
       }
       this.losses.push(this.current ? inkLost(this.current.sig, this.last, g) : 0);
       if (this.losses.length > 8) this.losses.shift();
+      // A new slide on the same background moves few cells, but most of the writing goes at once.
+      const ink = inkOf(this.last);
+      let shown = 0, gone = 0;
+      for (let i = 0; i < N; i++) {
+        if (!ink[i] || this.comp[i] === UNKNOWN || Math.abs(this.comp[i] - this.last[i]) > 12) continue;
+        shown++;
+        if (Math.abs(this.last[i] - g[i]) > ink[i] / 2) gone++;
+      }
+      const swapped = shown >= 40 && gone / shown > 0.4;
       this.last = g;
       this.lastTint = c;
       this.sinceGrowth++;
       this.sinceSave++;
-      if (moved / N > 0.5) {
+      if (moved / N > 0.5 || swapped) {
         out.cut = true;
         this.comp.fill(UNKNOWN);
         this.still.fill(0);
@@ -145,10 +166,11 @@
       if (cur && diff(cur.sig, this.comp) < SAME) {
         this.hidden = 0;
         // Same slide, but a little more of it has been uncovered since it was saved.
-        let better = 0;
+        let better = 0, worse = 0;
+        for (let i = 0; i < N; i++) if (this.comp[i] === UNKNOWN && cur.sig[i] !== UNKNOWN) worse++;
         for (let i = 0; i < N; i++) if (this.comp[i] !== UNKNOWN && (cur.sig[i] === UNKNOWN || Math.abs(cur.sig[i] - this.comp[i]) > 6)) better++;
         // Never while writing is disappearing, or a half-wiped board would replace the full one.
-        if ((better >= 4 || this.recoloured >= 4) && this.sinceSave >= 6 && !inkLost(cur.sig, cur.sig, this.comp)) { out.action = 'refine'; out.target = cur.id; }
+        if ((better >= 4 || this.recoloured >= 4) && this.sinceSave >= 6 && !worse && !writingGone(cur.sig, cur.tint, this.comp, this.compTint)) { out.action = 'refine'; out.target = cur.id; }
         return out;
       }
       const seen = this.history.find((h) => h !== cur && diff(h.sig, this.comp) < SAME);
@@ -175,7 +197,7 @@
 
     // Call after the picture for `action` was stored under `id`.
     saved(action, id) {
-      const sig = this.comp.slice();
+      const sig = this.comp.slice(), tint = this.compTint.slice();
       if (action === 'refine') {
         this.current.sig = sig;
         this.current.id = id;
@@ -189,6 +211,7 @@
         this.history.push(this.current);
         this.before = null;
       }
+      this.current.tint = tint;
       this.hidden = 0;
       this.recoloured = 0;
       this.sinceSave = 0;

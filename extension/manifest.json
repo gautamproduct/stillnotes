@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Stillnotes: notes from YouTube",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Capture frames from YouTube, write notes under them, and export to PDF, Notion, Obsidian or Markdown.",
   "permissions": [
     "storage",

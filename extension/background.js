@@ -60,7 +60,17 @@ async function handle(msg) {
   return result;
 }
 
-chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
+// Live streams: the video element counts from wherever the browser joined, so ask YouTube's player for the stream's own clock.
+const liveOffset = (tabId) => chrome.scripting.executeScript({
+  target: { tabId }, world: 'MAIN',
+  func: () => document.getElementById('movie_player').getCurrentTime() - document.querySelector('#movie_player video').currentTime,
+}).then(([r]) => r.result || 0);
+
+chrome.runtime.onMessage.addListener((msg, sender, reply) => {
+  if (msg.type === 'liveOffset') {
+    liveOffset(sender.tab.id).then(reply, () => reply(0));
+    return true;
+  }
   if (!['add', 'edit', 'notebook', 'remove', 'removeDoc', 'import'].includes(msg.type)) return;
   locked(() => handle(msg)).then(reply, (e) => reply({ ok: false, error: String(e) }));
   return true;

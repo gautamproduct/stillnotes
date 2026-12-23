@@ -8,12 +8,18 @@
     return location.pathname === '/watch' ? new URLSearchParams(location.search).get('v') : null;
   };
   const video = () => {
+    // The main player first: hover previews and other extensions can add videos of their own.
+    const main = [...document.querySelectorAll('#movie_player video, #shorts-player video')].find((v) => v.videoWidth);
+    if (main) return main;
     const all = [...document.querySelectorAll('video')];
     return all.find((v) => !v.paused && v.videoWidth) || all.find((v) => v.videoWidth) || null;
   };
   const adShowing = () => !!document.querySelector('.ad-showing');
   const title = () => document.title.replace(/^\(\d+\)\s*/, '').replace(/ - YouTube$/, '');
   const send = (msg) => chrome.runtime.sendMessage(msg);
+
+  // Seconds to add to the video element's clock to get the stream's. Always 0 for recorded videos.
+  const offset = async () => (document.querySelector('#movie_player .ytp-live') && await send({ type: 'liveOffset' })) || 0;
 
   const canvas = (w, h, opts) => {
     const c = document.createElement('canvas');
@@ -34,8 +40,9 @@
       el = document.createElement('div');
       el.id = 'stillnotes-toast';
       el.style.cssText = 'position:fixed;left:24px;bottom:24px;z-index:99999;background:#11131c;color:#fff;padding:10px 16px;border-radius:8px;font:500 14px system-ui';
-      document.body.appendChild(el);
     }
+    const host = document.fullscreenElement || document.body; // only the fullscreen element is drawn in fullscreen
+    if (el.parentNode !== host) host.appendChild(el);
     el.textContent = text;
     el.hidden = false;
     clearTimeout(el._t);
@@ -47,7 +54,8 @@
     if (!v || !id) return toast('No video to capture');
     if (adShowing()) return toast('Ad playing, not captured');
     try {
-      const res = await send({ type: 'add', videoId: id, title: title(), image: jpeg(full(v)), frame: { time: v.currentTime, auto: false } });
+      const image = jpeg(full(v)), time = v.currentTime; // before anything slow, so it is the moment they pressed
+      const res = await send({ type: 'add', videoId: id, title: title(), image, frame: { time: time + await offset(), auto: false } });
       toast(!res?.ok ? 'Could not save the frame' : res.duplicate ? 'Already captured' : 'Frame captured');
     } catch {
       toast('Stillnotes was updated. Reload this page.');
@@ -68,27 +76,25 @@
     page = null;
   }
 
-  // Cells that never held still are left the plain colour of the board.
-  function compose() {
-    const [c, x] = canvas(page.width, page.height);
-    const tally = new Map();
-    const cw = c.width / Detect.W, ch = c.height / Detect.H;
-    x.drawImage(page, 0, 0);
-    const holes = [];
-    const tiny = canvas(Detect.W, Detect.H);
-    tiny[1].drawImage(page, 0, 0, Detect.W, Detect.H);
-    const d = tiny[1].getImageData(0, 0, Detect.W, Detect.H).data;
+  // The saved page is the frame on screen now, with remembered board pasted over whatever is
+  // covering it. Anything never seen clear, such as a webcam inset, stays as it is on screen.
+  function compose(now, g, c) {
+    const [out, x] = canvas(page.width, page.height);
+    const W = Detect.W, H = Detect.H, cw = out.width / W, ch = out.height / H, covered = new Uint8Array(W * H);
+    x.drawImage(now, 0, 0);
     board.comp.forEach((v, i) => {
-      if (v === Detect.UNKNOWN) return holes.push(i);
-      const k = [d[i * 4] >> 3, d[i * 4 + 1] >> 3, d[i * 4 + 2] >> 3].join();
-      const t = tally.get(k) || { n: 0, rgb: [d[i * 4], d[i * 4 + 1], d[i * 4 + 2]] };
-      t.n++;
-      tally.set(k, t);
+      if (v === Detect.UNKNOWN || (Math.abs(v - g[i]) <= 12 && Math.abs(board.compTint[i] - c[i]) <= 6)) return;
+      // Neighbours too, so the soft edge of a person goes with them.
+      const cx = i % W, cy = (i / W) | 0;
+      for (let y = Math.max(0, cy - 1); y <= Math.min(H - 1, cy + 1); y++)
+        for (let x1 = Math.max(0, cx - 1); x1 <= Math.min(W - 1, cx + 1); x1++) covered[y * W + x1] = 1;
     });
-    const plain = [...tally.values()].sort((a, b) => b.n - a.n)[0];
-    x.fillStyle = plain ? `rgb(${plain.rgb})` : '#000';
-    for (const i of holes) x.fillRect(Math.floor((i % Detect.W) * cw), Math.floor(Math.floor(i / Detect.W) * ch), Math.ceil(cw) + 1, Math.ceil(ch) + 1);
-    return c;
+    for (let i = 0; i < covered.length; i++) {
+      if (!covered[i] || board.comp[i] === Detect.UNKNOWN) continue;
+      const x0 = Math.round((i % W) * cw), x1 = Math.round((i % W + 1) * cw), row = (i / W) | 0, y0 = Math.round(row * ch), y1 = Math.round((row + 1) * ch);
+      x.drawImage(page, x0, y0, x1 - x0, y1 - y0, x0, y0, x1 - x0, y1 - y0);
+    }
+    return out;
   }
 
   async function tick() {
@@ -101,7 +107,7 @@
       if (!page || page.width !== now.width || page.height !== now.height) [page] = canvas(now.width, now.height);
       sctx.drawImage(now, 0, 0, Detect.W, Detect.H);
       const cells = sctx.getImageData(0, 0, Detect.W, Detect.H).data;
-      const r = board.tick(Detect.grey(cells), Detect.tint(cells));
+      const g = Detect.grey(cells), c = Detect.tint(cells), r = board.tick(g, c);
       const px = page.getContext('2d'), cw = page.width / Detect.W, ch = page.height / Detect.H;
       if (r.cut) px.clearRect(0, 0, page.width, page.height);
       // Copy settled cells in horizontal runs.
@@ -116,9 +122,9 @@
       if (!r.action) return;
       const replace = ['grew', 'popup', 'refine'].includes(r.action) ? r.target : null;
       const res = await send({
-        type: 'add', videoId: id, title: title(), image: jpeg(compose()), replace,
+        type: 'add', videoId: id, title: title(), image: jpeg(compose(now, g, c)), replace,
         erased: r.action === 'erased' ? r.target : null,
-        frame: { time, auto: true, sig: Detect.pack(board.comp) },
+        frame: { time: time + await offset(), auto: true, sig: Detect.pack(board.comp) },
       });
       if (res?.ok) board.saved(r.action, res.id);
     } catch (e) {
@@ -144,7 +150,7 @@
 
   chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
     if (msg.type === 'capture') capture();
-    if (msg.type === 'seek') { const v = video(); if (v) v.currentTime = msg.time; }
+    if (msg.type === 'seek') offset().then((o) => { const v = video(); if (v) v.currentTime = Math.max(0, msg.time - o); });
     reply({ ok: true });
   });
 

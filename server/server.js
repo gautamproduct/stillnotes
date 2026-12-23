@@ -8,7 +8,7 @@ const scrypt = promisify(crypto.scrypt);
 const env = process.env;
 const FREE_EXPORTS = 5, FREE_PAGES = 10, PRO_PAGES = 100, MAX_BODY = 60e6, DAY = 864e5;
 const RAZORPAY = env.RAZORPAY_API || 'https://api.razorpay.com/v1';
-const SITE = path.join(__dirname, '..', 'public');
+const SITE = env.SITE_DIR || path.join(__dirname, '..', 'public');
 
 const db = new DatabaseSync(env.DB_PATH || path.join(__dirname, 'stillnotes.db'));
 db.exec(`

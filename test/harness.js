@@ -25,7 +25,7 @@ let t = 0; const pics = ['board', 'damping'].map((n) => Object.assign(new Image(
 function draw() {
   t += 0.1; const s = t % 60;
   const pic = pics[s < 30 ? 0 : 1]; if (pic.complete) x.drawImage(pic, 0, 0, 1280, 720);
-  if (s < 30) { x.fillStyle = '#35425a'; x.beginPath(); x.ellipse(760 + 330 * Math.sin(t * 0.9), 560, 100, 300, 0, 0, 7); x.fill(); }
+  if (s < 30 && !location.search.includes('shot')) { x.fillStyle = '#35425a'; x.beginPath(); x.ellipse(760 + 330 * Math.sin(t * 0.9), 560, 100, 300, 0, 0, 7); x.fill(); }
   document.getElementById('phase').textContent = s.toFixed(1);
 }
 setInterval(draw, 100); draw();

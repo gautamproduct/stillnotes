@@ -53,6 +53,17 @@ for (let t = 0; t < 45; t++) {
 }
 for (const v of same.compTint) if (v === 100) shirt++;
 assert(shirt < W * H * 0.02, `same-brightness clothing left ${shirt} cells`);
+// A board swapped for another must start afresh, not blend the two.
+const swap = play([hold(photo('board'), 12), [pace(photo('damping')), 14]]), stale = photo('board'), fresh = photo('damping');
+const mixed = swap.b.comp.filter((v, i) => v !== 255 && Math.abs(v - fresh[i]) > 28 && Math.abs(v - stale[i]) <= 12).length;
+assert(mixed <= 5, `old board left in ${mixed} cells`);
+// Someone who stood still while the page was saved is painted out once they leave.
+const stood = new Board(), wall = photo('board'), man = (i) => i % W >= 38 && i % W < 42 && i >= 36 * W;
+for (let t = 0; t < 40; t++) {
+  const here = t < 10, r = stood.tick(wall.map((v, i) => (here && man(i) ? 120 : v)), blank(125).map((v, i) => (here && man(i) ? 100 : v)));
+  if (r.action) stood.saved(r.action, 's');
+}
+assert(!stood.current.sig.some((v, i) => man(i) && v === 120), 'person painted out of the saved page');
 let seed = 1;
 const noise = () => blank().map(() => ((seed = (seed * 48271) % 2147483647) >> 8) & 127);
 assert.deepEqual(play([[noise, 20]]).log, [], 'moving footage is ignored');
